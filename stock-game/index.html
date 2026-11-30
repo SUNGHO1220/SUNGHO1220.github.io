@@ -224,6 +224,44 @@ body.mobile table.rank td,body.mobile table.rank th{padding:8px 4px}
 body.mobile .badges{grid-template-columns:1fr 1fr}
 body.mobile .badge .bw{font-size:16px}
 body.mobile input.f{font-size:16px}
+body.mobile.minvest{overflow:hidden}
+.mwrap{display:flex;flex-direction:column;padding:8px 10px 0;box-sizing:border-box}
+.mtabs{display:flex;gap:5px;margin-bottom:8px;flex-shrink:0}
+.mtabs button{flex:1;border:0;border-radius:9px;padding:9px 2px;font-weight:800;font-size:12.5px;background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06);white-space:nowrap}
+.mtabs button.on{background:var(--navy);color:#fff}
+.mview{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.mpane{background:#fff;border-radius:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 10px 8px;min-height:0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.mph{position:sticky;top:0;background:#fff;z-index:2;font-weight:900;font-size:14px;padding:9px 0 7px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.mtimer{color:var(--up);font-size:13px}
+.v-both .mnews{flex:0 0 38%}.v-both .mco{flex:1}.v-both .mextra{display:none}
+.v-news .mnews{flex:1}.v-news .mco,.v-news .mextra{display:none}
+.v-co .mco{flex:1}.v-co .mnews,.v-co .mextra{display:none}
+.v-extra .mextra{flex:1;background:transparent;box-shadow:none;padding:0}.v-extra .mnews,.v-extra .mco{display:none}
+.v-extra .mextra h2{margin-top:6px}
+.v-news .nh .nb{display:block}
+.nh{padding:8px 0;border-bottom:1px solid #f0f1f5;font-size:13.5px;line-height:1.45;cursor:pointer}
+.nh .ntag{display:inline-block;font-size:10.5px;font-weight:800;background:#eef0f6;color:var(--navy);border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.nh .ntt{font-weight:700}
+.nh .nb{display:none;color:var(--sub);font-size:12.5px;margin-top:4px}
+.nh.open .nb{display:block}
+.nh.brk{background:#fff1f3;margin:0 -10px;padding:8px 10px}.nh.brk .ntag{background:var(--up);color:#fff}
+.nh.rum .ntag{background:#ffe9b0;color:#7a5800}
+.mold summary{font-size:12.5px;font-weight:800;color:var(--sub);padding:8px 0;cursor:pointer}
+.crow{display:grid;grid-template-columns:1fr 34px 58px 34px 44px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f1f5}
+.crow.on{background:#f3f5ff;margin:0 -10px;padding:6px 10px}
+.cinfo{display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer}
+.cem{font-size:20px}
+.cnm{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.cnm b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnm small{font-size:11px;font-weight:700}
+.cnew{font-size:9px;background:var(--gold);color:var(--navy);border-radius:4px;padding:0 4px;vertical-align:2px}
+.crow button{border:0;background:#eef0f5;border-radius:8px;height:34px;font-weight:800;font-size:15px;padding:0}
+.crow button.p100{font-size:12px}
+.crow input{width:100%;height:34px;border:1.5px solid var(--line);border-radius:8px;text-align:center;font-weight:800;font-size:15px;padding:0}
+body.mobile.minvest .bar{padding-top:8px}
+body.mobile.minvest .bar .track{margin-top:4px;height:7px}
+body.mobile.minvest #b-even,body.mobile.minvest #b-reset{padding:10px 4px;font-size:13px}
+body.mobile.minvest #b-sub{padding:12px 8px;font-size:15px}
 </style>
 </head>
 <body>
@@ -373,7 +411,8 @@ function twistBox(rv) {
 const Mobile = {
   get on() { const s = localStorage.getItem('sg_mobile'); return s ? s === 'on' : window.innerWidth < 700; },
   apply() { document.body.classList.toggle('mobile', this.on && !document.body.classList.contains('teacher')); },
-  toggle() { localStorage.setItem('sg_mobile', this.on ? 'off' : 'on'); this.apply(); document.querySelectorAll('.mbtn').forEach(b => b.textContent = Mobile.label()); },
+  toggle() { localStorage.setItem('sg_mobile', this.on ? 'off' : 'on'); this.apply(); document.querySelectorAll('.mbtn').forEach(b => b.textContent = Mobile.label());
+    if (typeof S !== 'undefined' && S.game && S.game.phase === 'invest' && !document.body.classList.contains('teacher')) { const keep = { ...S.alloc }; studentInvest(); S.alloc = keep; } else document.body.classList.remove('minvest'); },
   label() { return this.on ? '💻 큰 화면' : '📱 휴대폰 모드'; },
   btn() { return `<button class="mbtn" onclick="Mobile.toggle()">${this.label()}</button>`; },
 };
@@ -533,6 +572,7 @@ function studentHeader() {
 
 async function studentRender() {
   const g = S.game;
+  if (g.phase !== 'invest') { document.body.classList.remove('minvest'); window.onresize = null; }
   if (g.phase === 'lobby') {
     const ps = await loadPlayers(g.id);
     app.innerHTML = studentHeader() + `<div class="wrap center"><div class="card" style="text-align:center;max-width:760px;width:100%">
@@ -573,16 +613,7 @@ function studentInvest() {
     const isUsed = used.includes(k) && !(k === 'analyst' && S.hint) && !(k === 'factcheck' && S.fact);
     return `<div class="item ${S.card === k ? 'sel' : ''} ${isUsed ? 'used' : ''}" id="it-${k}"><div class="it">${ic} ${t} ${isUsed ? '· 사용함' : ''}</div><div class="id">${d}</div>${isUsed ? '' : extra}</div>`;
   };
-  app.innerHTML = studentHeader() + `<div class="wrap">
-    <div class="mnav"><a href="#sec-news">📰 뉴스</a><a href="#sec-co">🏢 투자</a>${S.quiz ? '<a href="#sec-quiz">📝 퀴즈</a>' : ''}<a href="#sec-card">🃏 카드</a></div>
-    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap" id="sec-news"><h1>📰 ${year(r)}년 뉴스</h1><span class="muted yearbig" id="stimer"></span></div>
-    <p class="muted" style="margin-top:0">뉴스를 읽고 어떤 회사가 오르고 내릴지 생각해 보세요. 한 뉴스가 여러 회사에 영향을 줄 수도 있어요!</p>
-    <div class="grid g2">${thisNews.map(newsCard).join('')}</div>
-    ${oldNews.length ? `<details style="margin-top:14px"><summary class="muted" style="cursor:pointer;font-weight:700">지난 뉴스 다시 보기 (${oldNews.length}개)</summary>
-      <div class="grid g2" style="margin-top:10px">${oldNews.map(n => newsCard({ ...n, title: `[${year(n.round)}] ` + n.title })).join('')}</div></details>` : ''}
-    <h2 id="sec-co">🏢 투자할 회사 고르기 <span class="muted" style="font-size:14px;font-weight:600">· 단위: 만원</span></h2>
-    <div class="grid g3">${cos}</div>
-    ${S.quiz ? `<h2 id="sec-quiz">📝 올해의 경제 퀴즈 <span class="muted" style="font-size:14px;font-weight:600">· 맞히면 보너스 30만원!</span></h2>
+  const extraHtml = `${S.quiz ? `<h2 id="sec-quiz">📝 올해의 경제 퀴즈 <span class="muted" style="font-size:14px;font-weight:600">· 맞히면 보너스 30만원!</span></h2>
     <div class="card quiz"><div class="qq">${esc(S.quiz.question)}</div>
       ${S.quiz.options.map((o, i) => `<button class="qo ${S.quizAns === i + 1 ? 'sel' : ''}" data-q="${i + 1}">${i + 1}. ${esc(o)}</button>`).join('')}
       <div class="muted" style="font-size:13px" id="qmsg">${S.quizAns ? '✅ 답이 저장됐어요. 마감 전까지 바꿀 수 있어요.' : '보기를 누르면 바로 저장돼요.'}</div></div>` : ''}
@@ -598,12 +629,55 @@ function studentInvest() {
       ${SCN[CUR].cards.includes('ipo') ? item('ipo', '🎟️', '공모주 청약권', ipoCo() ? `올해 새로 상장한 ${ipoCo().emoji} ${esc(ipoCo().name)}에 투자한 돈(최대 300만원)에 보너스 20%를 줘요.` : '새 회사가 상장하는 해에만 쓸 수 있어요. 뉴스에 "신규 상장"이 나오면 기억하세요!',
         ipoCo() ? `<button class="btn sm ${S.card === 'ipo' ? 'gold' : 'ghost'}" data-card="ipo">${S.card === 'ipo' ? '✓ 사용 예약됨' : '올해 사용하기'}</button>` : '<span class="muted" style="font-size:13px">🔒 아직 사용할 수 없어요</span>') : ''}
     </div>
-  </div>
-  <div class="bar"><div class="in">
+`;
+  const barHtml = `  <div class="bar"><div class="in">
     <div class="meter"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span id="m-used"></span><span id="m-left" class="muted"></span></div><div class="track"><div class="fill" id="m-fill"></div></div></div>
     <button class="btn ghost" id="b-even">골고루<span class="hide-m"> 나누기</span></button><button class="btn ghost" id="b-reset">초기화</button>
     <button class="btn gold big" id="b-sub">${S.sub ? '✅ 제출됨 · 수정하기' : '투자 제출하기'}</button>
   </div></div>`;
+  document.body.classList.toggle('minvest', Mobile.on);
+  if (Mobile.on) {
+    const view = S.mview || 'both';
+    const headline = (n, i, old) => `<div class="nh ${n.tag === '속보' ? 'brk' : n.tag === '루머' ? 'rum' : ''}" data-nh="${old ? 'o' : ''}${i}"><span class="ntag">${esc(n.tag)}</span><span class="ntt">${old ? `[${year(n.round)}] ` : ''}${esc(n.title)}</span><div class="nb">${esc(n.body)}</div></div>`;
+    const rows = availCos().map(c => {
+      const last = effectOf(c.id, r - 1, S.reveals), price = priceAfter(c.id, r - 1, S.reveals);
+      return `<div class="crow ${S.alloc[c.id] ? 'on' : ''}" id="co-${c.id}">
+        <div class="cinfo" data-info="${c.id}"><span class="cem">${c.emoji}</span><div class="cnm"><b>${esc(c.name)}${c.ipo_round === r && r > 1 ? ' <span class="cnew">NEW</span>' : ''}</b><small class="${cls(last)}">${last === null ? Math.round(price).toLocaleString() + '원' : '작년 ' + pctTxt(last)}</small></div></div>
+        <button data-d="-10" data-c="${c.id}">−</button>
+        <input type="number" inputmode="numeric" min="0" data-in="${c.id}" value="${S.alloc[c.id] || 0}">
+        <button data-d="10" data-c="${c.id}">+</button><button data-d="100" data-c="${c.id}" class="p100">+100</button></div>`;
+    }).join('');
+    app.innerHTML = studentHeader() + `<div class="mwrap" id="mwrap">
+      <div class="mtabs">${[['both','📰+🏢 같이'],['news','📰 뉴스'],['co','🏢 기업'],['extra','🃏 퀴즈·카드']].map(([k, t]) => `<button data-mv="${k}" class="${view === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="mview v-${view}">
+        <section class="mpane mnews"><div class="mph">📰 ${year(r)}년 뉴스 <span id="stimer" class="mtimer"></span><span class="muted" style="font-weight:600;font-size:11px;margin-left:auto">눌러서 자세히</span></div>
+          ${thisNews.map((n, i) => headline(n, i)).join('')}
+          ${oldNews.length ? `<details class="mold"><summary>지난 뉴스 (${oldNews.length})</summary>${oldNews.map((n, i) => headline(n, i, true)).join('')}</details>` : ''}</section>
+        <section class="mpane mco"><div class="mph">🏢 기업 <span class="muted" style="font-weight:600;font-size:11px;margin-left:auto">−/+ 10만원씩 · 이름 누르면 설명</span></div>${rows}</section>
+        <section class="mpane mextra">${extraHtml}</section>
+      </div></div>` + barHtml;
+    const fit = () => { const w = document.getElementById('mwrap'); if (!w) return;
+      const top = document.querySelector('.top').offsetHeight, bar = document.querySelector('.bar').offsetHeight;
+      w.style.height = (window.innerHeight - top - bar) + 'px'; };
+    fit(); window.onresize = fit;
+    document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { S.mview = b.dataset.mv; const keep = { ...S.alloc }; studentInvest(); S.alloc = keep; });
+    document.querySelectorAll('[data-nh]').forEach(n => n.onclick = () => n.classList.toggle('open'));
+    document.querySelectorAll('[data-info]').forEach(n => n.onclick = () => { const c = co(n.dataset.info);
+      toast(`${c.emoji} ${c.name} · ${c.sector} · 현재 ${Math.round(priceAfter(c.id, r - 1, S.reveals)).toLocaleString()}원 — ${c.descr}`); });
+  } else {
+  window.onresize = null;
+  app.innerHTML = studentHeader() + `<div class="wrap"><div class="wrap">
+    <div class="mnav" style="display:none"><a href="#sec-news">📰 뉴스</a><a href="#sec-co">🏢 투자</a>${S.quiz ? '<a href="#sec-quiz">📝 퀴즈</a>' : ''}<a href="#sec-card">🃏 카드</a></div>
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap" id="sec-news"><h1>📰 ${year(r)}년 뉴스</h1><span class="muted yearbig" id="stimer"></span></div>
+    <p class="muted" style="margin-top:0">뉴스를 읽고 어떤 회사가 오르고 내릴지 생각해 보세요. 한 뉴스가 여러 회사에 영향을 줄 수도 있어요!</p>
+    <div class="grid g2">${thisNews.map(newsCard).join('')}</div>
+    ${oldNews.length ? `<details style="margin-top:14px"><summary class="muted" style="cursor:pointer;font-weight:700">지난 뉴스 다시 보기 (${oldNews.length}개)</summary>
+      <div class="grid g2" style="margin-top:10px">${oldNews.map(n => newsCard({ ...n, title: `[${year(n.round)}] ` + n.title })).join('')}</div></details>` : ''}
+    <h2 id="sec-co">🏢 투자할 회사 고르기 <span class="muted" style="font-size:14px;font-weight:600">· 단위: 만원</span></h2>
+    <div class="grid g3">${cos}</div>
+${extraHtml}
+  </div>` + barHtml;
+  }
 
   const setVal = (cid, v) => {
     v = Math.max(0, Math.floor(+v || 0));
