@@ -472,7 +472,7 @@ function computeBadges(players, results, reveals) {
 //                       학생
 // =====================================================
 const S = { token:null, me:null, game:null, sub:null, hint:null, alloc:{}, card:null, cardTarget:null, key:'', reveals:[], news:[], quiz:null, quizAns:null };
-const gkey = g => g.phase + ':' + g.round + ':' + (g.breaking_round || 0);
+const gkey = g => g.phase + ':' + g.round + ':' + (g.breaking_round || 0) + ':' + (g.awards_shown ? 1 : 0);
 
 async function studentBoot() {
   const tok = localStorage.getItem('sg_token');
@@ -594,7 +594,7 @@ async function studentRender() {
   }
   if (g.phase === 'invest') return studentInvest();
   if (g.phase === 'reveal') return studentReveal();
-  if (g.phase === 'final') return studentFinal();
+  if (g.phase === 'final') return g.awards_shown ? studentFinal() : studentReveal();
 }
 
 function availCos() { return seededOrder(COMPANIES.filter(c => c.scenario === S.game.scenario && c.ipo_round <= S.game.round), S.game.id); }
@@ -798,7 +798,9 @@ async function studentReveal() {
       <div class="nm" style="font-weight:800">${co(e.company).emoji} ${esc(co(e.company).name)}</div><div class="muted ex" style="font-size:14px">${esc(e.explain)}</div><div class="pc ${cls(e.pct)}">${pctTxt(e.pct)}</div></div>`).join('')}</div>
     ${rv && rv.summary ? `<div class="card" style="margin-top:14px;background:#fffaea"><b>💡 올해의 교훈</b><div style="margin-top:6px;line-height:1.6">${esc(rv.summary)}</div></div>` : ''}
     ${rv && rv.quiz ? `<div style="margin-top:14px">${quizAnswerBox(rv.quiz)}</div>` : ''}
-    <p class="muted" style="text-align:center;margin-top:24px">선생님이 다음 해를 시작하면 새 뉴스가 나와요.</p></div>`;
+    ${g.round >= g.max_round
+      ? `<div class="card" style="margin-top:20px;text-align:center;background:#18203d;color:#fff"><div style="font-size:40px">🏆</div><h2 style="margin:6px 0">5년 투자가 모두 끝났어요!</h2><div style="opacity:.85">선생님이 최종 시상식을 열면 최종 순위와 특별상이 나와요.</div></div>`
+      : `<p class="muted" style="text-align:center;margin-top:24px">선생님이 다음 해를 시작하면 새 뉴스가 나와요.</p>`}</div>`;
 }
 
 async function studentFinal() {
@@ -1009,6 +1011,8 @@ function teacherRender() {
     teacherLive(); teacherTimer();
     const left0 = g.deadline ? new Date(g.deadline) - Date.now() : 1;
     if (left0 > 0) Music.start(); else Music.ended = true;
+  } else if (g.phase === 'final' && g.awards_shown) {
+    Music.stop(); teacherAwards(); return;
   } else if (g.phase === 'reveal' || g.phase === 'final') {
     Music.stop(); teacherReveal();
   } else Music.stop();
@@ -1054,7 +1058,12 @@ function teacherReveal() {
         <div style="margin-top:20px">${isFinal ? `<button class="btn gold big" id="tfinal">🎉 최종 시상식 보기</button>` : `${minutesSel()} <button class="btn gold big" id="tstart">▶ ${year(g.round + 1)}년 시작</button>`}</div></div>
     </div></div>`;
   if (animate) setTimeout(() => { const p = document.getElementById('tpass'); if (p) p.remove(); }, 1000);
-  const tf = document.getElementById('tfinal'); if (tf) tf.onclick = teacherAwards;
+  const tf = document.getElementById('tfinal');
+  if (tf) tf.onclick = async () => {
+    tf.disabled = true;
+    try { await rpc('sg_teacher_finish', { p_code: T.code, p_pin: T.pin }); await teacherRefresh(); }
+    catch (e) { toast(e.message, true); tf.disabled = false; }
+  };
 }
 function teacherAwards() {
   const sorted = T.players.slice().sort((a, b) => b.value - a.value);
