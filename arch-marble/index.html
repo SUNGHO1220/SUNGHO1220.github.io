@@ -61,9 +61,19 @@ select{font-size:16px;padding:6px 10px;border-radius:9px;border:2px solid var(--
 .cell.corner .cn{font-size:calc(var(--B)/42)}
 .cell.cardcell{background:#fff4d1}
 .cell.cardcell .cicon{font-size:calc(var(--B)/22)}
-.cell.owned{box-shadow:inset 0 0 0 4px var(--tc)}
-.cell .lv{position:absolute;right:2px;bottom:1px;font-size:calc(var(--B)/60)}
-.cell .her{position:absolute;left:2px;bottom:1px;font-size:calc(var(--B)/60)}
+.cell.owned{box-shadow:inset 0 0 0 4px var(--tc);padding-bottom:18%}
+.cell.owned .flag{margin-top:14%}
+.cell .her{position:absolute;right:3px;top:18%;font-size:calc(var(--B)/50)}
+.lvbar{position:absolute;left:0;right:0;bottom:0;height:21%;background:var(--tc);color:#fff;font-weight:900;font-size:calc(var(--B)/64);display:flex;align-items:center;justify-content:center;gap:5%;white-space:nowrap}
+.pips{display:flex;gap:2px}
+.pips i{display:block;width:calc(var(--B)/95);height:calc(var(--B)/70);border-radius:2px;background:rgba(255,255,255,.3)}
+.pips i.on{background:#fff}
+.cell.owned.lv3{box-shadow:inset 0 0 0 5px var(--gold)}
+.cell.owned.lv3 .cn{color:#fff;text-shadow:0 1px 3px #000}
+.cell.owned.lv3 .lvbar{background:linear-gradient(90deg,var(--tc),var(--gold))}
+.legend{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-size:14px;font-weight:700;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tc .mine{font-size:12px;margin-top:2px;display:flex;flex-wrap:wrap;gap:3px}
+.tc .mine span{background:#fff;border:1px solid var(--line);border-radius:6px;padding:0 4px;white-space:nowrap}
 .cell.landed{outline:4px solid var(--gold);outline-offset:-4px;animation:pulse 1s infinite}
 @keyframes pulse{50%{outline-color:#fff}}
 .pawns{position:absolute;top:18%;left:2px;display:flex;flex-wrap:wrap;gap:1px;max-width:60%}
@@ -182,6 +192,7 @@ const SIDES=[{name:'아프리카·중동',color:'var(--s0)'},{name:'아시아',c
 const TIERS={1:{price:20,build:10,toll:[2,6,15,30]},2:{price:30,build:15,toll:[3,9,22,45]},3:{price:40,build:20,toll:[4,12,30,60]},4:{price:50,build:25,toll:[5,15,40,75]},5:{price:60,build:30,toll:[6,18,45,90]}};
 const LEVELS=['땅','기초공사','골조','랜드마크'];
 const LV_ICON=['🚩','🧱','🏗️','⭐'];
+const LV_SHORT=['땅만','기초','골조','랜드마크'];
 const START_CASH=200, SALARY=30, ALLQ_SEC=20;
 
 // 각 문제: q(문제), c[0]=정답, c[1..3]=오답, e(해설)
@@ -742,12 +753,19 @@ function cellHTML(i){
   const landed=S.landed===i?' landed':'';
   if(b.type==='city'){
     const ct=CITIES[b.key],o=S.own[i],tr=TIERS[ct.tier];
-    const own=o?` owned" style="${pos};--tc:${S.teams[o.team].color};background:color-mix(in srgb, ${S.teams[o.team].color} 16%, white)`:`" style="${pos}`;
-    return `<div class="cell${landed}${own}">
+    if(!o)return `<div class="cell${landed}" style="${pos}">
       <div class="band" style="background:${SIDES[ct.side].color}">${tr.price}억</div>
       <div class="pawns">${pawns}</div>
-      <div class="flag">${ct.flag}</div><div class="cn">${ct.country}</div><div class="bn">${ct.name}</div>
-      ${o?`<div class="lv">${LV_ICON[o.level]}${o.level===3?'':''}</div>`:''}${o&&o.heritage?'<div class="her">🌐</div>':''}</div>`;
+      <div class="flag">${ct.flag}</div><div class="cn">${ct.country}</div><div class="bn">${ct.name}</div></div>`;
+    const tm=S.teams[o.team],ph=(IMG[b.key]||[]).find(x=>!x.bad);
+    const bg=o.level===3&&ph?`background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6)),url('${ph.src}') center/cover`:`background:color-mix(in srgb, ${tm.color} ${[12,22,34,45][o.level]}%, white)`;
+    const pips=[1,2,3].map(n=>`<i class="${o.level>=n?'on':''}"></i>`).join('');
+    return `<div class="cell owned lv${o.level}${landed}" style="${pos};--tc:${tm.color};${bg}">
+      <div class="band" style="background:${tm.color}">${tm.name} · 통행료 ${tollOf(i)}억</div>
+      <div class="pawns">${pawns}</div>
+      <div class="flag">${ct.flag}</div><div class="cn">${ct.country}</div>
+      ${o.heritage?'<div class="her">🌐</div>':''}
+      <div class="lvbar"><span>${LV_ICON[o.level]} ${LV_SHORT[o.level]}</span><span class="pips">${pips}</span></div></div>`;
   }
   if(b.type==='card')return `<div class="cell cardcell${landed}" style="${pos}"><div class="pawns">${pawns}</div><div class="cicon">🎴</div><div class="cn">건축 카드</div></div>`;
   const cn=CORNER[b.type];
@@ -810,8 +828,10 @@ function hostGame(){
     <div class="tcards">${S.teams.map((tm,k)=>{const cities=Object.keys(S.own).filter(x=>S.own[x].team===k).length;const r=roller(tm);
       return `<div class="tc ${k===S.turnTeam?'active':''}"><div class="rank">${rankOf[k]}</div>
         <div><div class="nm"><span class="dot" style="background:${tm.color}"></span>${tm.name}${tm.skip?' 🚧':''}</div>
-        <div class="meta">🏙️${cities} · 📖${tm.dex.length} · 🏗️${tm.tokens}${tm.items.quake?' · 🛡️'+tm.items.quake:''}${tm.items.ins?' · 📄'+tm.items.ins:''} · 🎲${esc(pname(r))}</div></div>
+        <div class="meta">🏙️${cities} · 📖${tm.dex.length} · 🏗️${tm.tokens}${tm.items.quake?' · 🛡️'+tm.items.quake:''}${tm.items.ins?' · 📄'+tm.items.ins:''} · 🎲${esc(pname(r))}</div>
+        ${(()=>{const ms=Object.keys(S.own).map(Number).filter(x=>S.own[x].team===k);return ms.length?`<div class="mine">${ms.map(x=>`<span>${cityOf(x).flag}${LV_ICON[S.own[x].level]}${LV_SHORT[S.own[x].level]}</span>`).join('')}</div>`:''})()}</div>
         <div class="cash">${tm.cash}억<small>자산 ${tm.cash+teamAssets(k)}억</small></div></div>`}).join('')}</div>
+    <div class="legend">건설 단계: <span>🚩 땅만</span>→<span>🧱 기초</span>→<span>🏗️ 골조</span>→<span>⭐ 랜드마크</span></div>
     <div class="controls">
       ${S.stage==='roll'?`<button class="btn sm" onclick="handleAction({type:'roll',pid:'T'})">🎲 대신 굴리기</button><button class="btn sm alt" onclick="skipRoller()">↪️ 다음 팀원</button>`:''}
       ${S.stage==='end'?`<button class="btn sm gold" onclick="nextTurn()">다음 턴 ▶</button>`:''}
@@ -890,7 +910,7 @@ function stBar(p){const t=ST.teams[p.team];return `<div class="stbar" style="bac
   ${ST.phase!=='lobby'?`<div class="money">${t.cash}억<small>🏗️공사권 ${t.tokens} · 🛡️${t.items.quake} · 📄${t.items.ins}</small></div>`:''}</div>`}
 function myCities(ti){
   const list=Object.keys(ST.own).map(Number).filter(k=>ST.own[k].team===ti);
-  return list.length?`<div class="mycities">${list.map(k=>`<span>${cityOf(k).flag} ${cityOf(k).country} ${LV_ICON[ST.own[k].level]}${ST.own[k].heritage?'🌐':''}</span>`).join('')}</div>`:'<div class="wait" style="padding:2px">아직 없어요</div>';
+  return list.length?`<div class="mycities">${list.map(k=>{const o=ST.own[k];return `<span>${cityOf(k).flag} ${cityOf(k).country} · ${LV_ICON[o.level]} ${LEVELS[o.level]} <small style="color:var(--muted)">(${o.level}/3단계)</small>${o.heritage?' 🌐':''}</span>`}).join('')}</div>`:'<div class="wait" style="padding:2px">아직 없어요</div>';
 }
 function playView(p){
   const ti=p.team,t=ST.teams[ti],active=ST.turnTeam===ti,at=ST.teams[ST.turnTeam];
