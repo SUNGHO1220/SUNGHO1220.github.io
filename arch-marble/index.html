@@ -77,7 +77,7 @@ select{font-size:16px;padding:6px 10px;border-radius:9px;border:2px solid var(--
 .die{width:calc(var(--B)/14);height:calc(var(--B)/14);background:#fff;border:3px solid var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:calc(var(--B)/22);font-weight:900}
 .die.roll{animation:shake .25s infinite}
 @keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
-.stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:calc(var(--B)/90);min-height:0}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:safe center;overflow:hidden;align-items:center;text-align:center;gap:calc(var(--B)/90);min-height:0}
 .bigicon{font-size:calc(var(--B)/11)}
 .stitle{font-size:calc(var(--B)/26);font-weight:900}
 .stext{font-size:calc(var(--B)/42);font-weight:600;max-width:95%}
@@ -151,6 +151,18 @@ table.rt th{background:var(--ink);color:#fff}
 .result-banner{font-size:22px;font-weight:900;text-align:center;margin:6px 0}
 .exp{font-size:15px;background:#fff;border-left:5px solid var(--s3);padding:8px 10px;border-radius:8px;margin-top:8px}
 textarea{width:100%;min-height:90px;font-size:17px;padding:10px;border-radius:12px;border:2px solid var(--line);font-family:inherit}
+/* 실물 사진 */
+.photos{display:flex;gap:8px;justify-content:center;width:100%}
+.photos figure{position:relative;flex:1;max-width:100%;border-radius:12px;overflow:hidden;background:#ddd;margin:0}
+.photos img{display:block;width:100%;height:100%;object-fit:cover}
+.photos figcaption{position:absolute;right:0;bottom:0;background:rgba(0,0,0,.55);font-size:10px;padding:1px 6px;border-top-left-radius:6px}
+.photos figcaption a{color:#fff;text-decoration:none}
+.ph-quiz{height:calc(var(--B)/4.4)}
+.ph-quiz.ph-res{height:calc(var(--B)/8.5)}
+.ph-big{height:calc(var(--B)/3.7)}
+.ph-card{height:calc(var(--B)/7);width:calc(var(--B)/4.5);flex:none}
+.ph-st{height:200px;margin:4px 0 8px}
+.ph-st.small{height:140px}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;z-index:99;font-size:15px}
 </style>
 </head>
@@ -309,6 +321,41 @@ const params=new URLSearchParams(location.search);
 const ROOM=params.get('room');
 const LOCAL=params.get('local')==='1';
 const AS=params.get('as')||''; // 테스트용: 같은 브라우저에서 여러 학생 흉내
+// 위키백과 문서 제목 → 대표 사진(위키미디어 공용)을 실행 중에 불러옴
+const WIKI={egypt:['Great_Pyramid_of_Giza'],mali:['Great_Mosque_of_Djenné'],turkey:['Hagia_Sophia'],uae:['Burj_Khalifa'],india:['Taj_Mahal'],cambodia:['Angkor_Wat'],
+  china:['Forbidden_City'],japan:['Himeji_Castle'],greece:['Parthenon'],italy:['Colosseum'],france:['Eiffel_Tower'],spain:['Sagrada_Família'],
+  peru:['Machu_Picchu'],usa:['Empire_State_Building'],australia:['Sydney_Opera_House'],korea:['Gyeongbokgung','Lotte_World_Tower']};
+let IMG={};
+function rerenderAll(){if(ROOM){lastStudentHTML='';renderStudent()}else if(S)renderHost()}
+async function loadImages(){
+  try{const c=JSON.parse(localStorage.getItem('marble-img-v1')||'null');if(c&&Date.now()-c.t<7*864e5){IMG=c.img;rerenderAll();return}}catch(e){}
+  const out={};
+  await Promise.all(Object.entries(WIKI).map(async([key,titles])=>{
+    out[key]=[];
+    for(const t of titles){
+      try{
+        const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t));if(!r.ok)continue;
+        const j=await r.json();const th=j.thumbnail&&j.thumbnail.source;if(!th)continue;
+        const big=th.replace(/\/\d+px-/,'/960px-');
+        const m=(j.originalimage&&j.originalimage.source||th).match(/\/([^\/]+)$/);
+        const file=m?decodeURIComponent(m[1]):'';
+        out[key].push({big,src:th,page:file?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file):'https://commons.wikimedia.org'});
+      }catch(e){}
+    }
+  }));
+  IMG=out;
+  if(Object.values(out).some(a=>a.length))try{localStorage.setItem('marble-img-v1',JSON.stringify({t:Date.now(),img:out}))}catch(e){}
+  rerenderAll();
+}
+function imgErr(el,key,k){
+  if(el.dataset.fb&&el.src!==el.dataset.fb){el.src=el.dataset.fb;return}
+  if(IMG[key]&&IMG[key][k])IMG[key][k].bad=true;const f=el.closest('figure');if(f)f.remove();
+}
+function photoHTML(key,cls){
+  const L=(IMG[key]||[]).map((p,k)=>({...p,k})).filter(p=>!p.bad);if(!L.length)return '';
+  return `<div class="photos ${cls}">${L.map(p=>`<figure><img src="${esc(p.big)}" data-fb="${esc(p.src)}" alt="${esc(CITIES[key].name)}" onerror="imgErr(this,'${key}',${p.k})"><figcaption><a href="${esc(p.page)}" target="_blank" rel="noopener">📷 Wikimedia Commons</a></figcaption></figure>`).join('')}</div>`;
+}
+const keyOf=i=>BOARD[i].key;
 function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 function setConn(s){const c=$('#conn');if(c)c.textContent=(LOCAL?'로컬 테스트 · ':'')+s}
 
@@ -706,7 +753,7 @@ function cellHTML(i){
   const cn=CORNER[b.type];
   return `<div class="cell corner${landed}" style="${pos}"><div class="pawns">${pawns}</div><div class="cicon">${cn.icon}</div><div class="cn">${cn.name}</div><div class="bn">${cn.sub}${b.type==='fund'?`<br><b style="color:var(--ink)">${S.fund}억</b>`:''}</div></div>`;
 }
-function cityCard(i){const c=cityOf(i);return `<div class="cityinfo"><div class="e">${c.emoji}</div><div><h3>${c.flag} ${c.country} · ${c.name}</h3><p>🗓️ ${c.year} · 🧱 ${c.material}</p><p>💡 ${c.point}</p></div></div>`}
+function cityCard(i){const c=cityOf(i);const ph=photoHTML(keyOf(i),'ph-card');return `<div class="cityinfo">${ph||`<div class="e">${c.emoji}</div>`}<div><h3>${c.flag} ${c.country} · ${c.name}</h3><p>🗓️ ${c.year} · 🧱 ${c.material}</p><p>💡 ${c.point}</p></div></div>`}
 function hostStage(){
   const p=S.prompt,t=team();
   if(S.stage==='roll'&&!p){
@@ -721,8 +768,8 @@ function hostStage(){
     const ch=p.q.choices.map((x,k)=>{let cls='';if(p.result){if(k===p.q.ans)cls='right';else if(k===p.result.picked)cls='wrong'}
       return `<button class="choice ${cls}" ${p.result?'disabled':''} onclick="handleAction({type:'answer',pid:'T',choice:${k}})"><b>${k+1}</b>${esc(x)}</button>`}).join('');
     return `<div class="stext" style="color:${t.color};font-weight:900">${t.name} · ${lab} · ${cityOf(p.cell).flag} ${cityOf(p.cell).country}</div>
-      <div class="quizq">${esc(p.q.text)}</div><div class="choices">${ch}</div>
-      ${p.result?`<div class="stitle" style="color:${p.result.ok?'var(--ok)':'var(--bad)'}">${p.result.ok?'정답! 🎉':'오답 😢'}</div><div class="learn">💡 ${esc(p.q.e)}</div>`:`<div class="stext">담당 ${esc(pname(roller()))} 학생이 팀과 상의해 폰으로 제출해요</div>`}`;
+      ${photoHTML(keyOf(p.cell),p.result?'ph-quiz ph-res':'ph-quiz')}<div class="quizq">${esc(p.q.text)}</div><div class="choices">${ch}</div>
+      ${p.result?`<div class="learn" style="border-left-color:${p.result.ok?'var(--ok)':'var(--bad)'}"><b style="color:${p.result.ok?'var(--ok)':'var(--bad)'};font-size:1.3em">${p.result.ok?'정답! 🎉':'오답 😢'}</b> 💡 ${esc(p.q.e)}</div>`:`<div class="stext">담당 ${esc(pname(roller()))} 학생이 팀과 상의해 폰으로 제출해요</div>`}`;
   }
   if(p.kind==='buy'){const tr=tierOf(p.cell);
     return `${cityCard(p.cell)}<div class="stitle">땅을 살까요?</div><div class="opts">
@@ -738,7 +785,7 @@ function hostStage(){
       <button class="btn gold" onclick="handleAction({type:'decide',pid:'T',opt:'take'})">🤝 인수 ${p.price}억</button>
       <button class="btn alt" onclick="handleAction({type:'decide',pid:'T',opt:'pass'})">패스</button></div>`}
   if(p.kind==='toll')return `<div class="bigicon">💸</div><div class="stitle">${esc(p.text)}</div>${cityCard(p.cell)}`;
-  if(p.kind==='landmark'){const c=cityOf(p.cell);return `<div class="bigicon">${c.emoji}</div><div class="stitle" style="color:var(--gold)">⭐ ${c.name} 랜드마크 완공! ⭐</div>${cityCard(p.cell)}<div class="stext">이제 다른 팀은 인수할 수 없어요. 통행료 최대!</div>`}
+  if(p.kind==='landmark'){const c=cityOf(p.cell);return `${photoHTML(keyOf(p.cell),'ph-big')||`<div class="bigicon">${c.emoji}</div>`}<div class="stitle" style="color:var(--gold)">⭐ ${c.flag} ${c.name} 랜드마크 완공! ⭐</div><div class="stext">💡 ${c.point}</div><div class="stext">이제 다른 팀은 인수할 수 없어요. 통행료 최대!</div>`}
   if(p.kind==='card'){const cd=CARDS[p.card];return `<div class="stext">🎴 건축 카드</div><div class="bigicon">${cd.icon}</div><div class="stitle">${cd.title}</div><div class="stext">${cd.text}</div>${p.extra?`<div class="stext"><b>${esc(p.extra)}</b></div>`:''}${cd.learn?`<div class="learn">💡 ${cd.learn}</div>`:''}`}
   if(p.kind==='travel')return `<div class="stitle">✈️ 세계여행! 어디로 갈까요?</div><div class="stext">담당 학생 폰에서 고르거나 아래에서 선택</div><div class="travelgrid">${BOARD.map((b,i)=>i===18?'':`<button onclick="handleAction({type:'decide',pid:'T',cell:${i}})">${b.type==='city'?CITIES[b.key].flag+' '+CITIES[b.key].country:(b.type==='card'?'🎴 카드':CORNER[b.type].icon+' '+CORNER[b.type].name)}</button>`).join('')}</div>`;
   return '';
@@ -880,7 +927,7 @@ function allqView(p){
   const answered=a.answered&&a.answered.includes(me.pid);
   const mine=myAllPick[a.id];
   return `<div class="box"><h2>📱 모두의 퀴즈 · ${c.flag} ${c.country}</h2><div class="timer"><i id="tbar"></i></div><div style="font-size:12px;color:var(--muted);text-align:right" id="tsec"></div>
-    <div style="font-size:18px;font-weight:800;margin:6px 0">${esc(a.q.text)}</div>
+    ${photoHTML(a.city,'ph-st small')}<div style="font-size:18px;font-weight:800;margin:6px 0">${esc(a.q.text)}</div>
     ${a.q.choices.map((x,k)=>`<button class="sch ${mine===k?'mine':''}" ${answered||mine!=null?'disabled':''} onclick="myAllPick[${a.id}]=${k};act({type:'allans',choice:${k}});renderStudent()">${k+1}. ${esc(x)}</button>`).join('')}
     ${answered||mine!=null?'<div class="wait">제출 완료! 결과를 기다려요</div>':'<div style="font-size:13px;color:var(--muted);margin-top:6px">맞히면 우리 팀에 1억 + 도감 등록</div>'}</div>`;
 }
@@ -898,12 +945,12 @@ function activeView(t,amR,rol){
     const c=cityOf(p.cell);
     const ch=p.q.choices.map((x,k)=>{let cls='';if(p.result){if(k===p.q.ans)cls='right';else if(k===p.result.picked)cls='wrong'}
       return `<button class="sch ${cls}" ${!amR||p.result?'disabled':''} onclick="act({type:'answer',choice:${k}})">${k+1}. ${esc(x)}</button>`}).join('');
-    return `<div class="box"><h2>${p.purpose==='lm'?'⭐ 랜드마크 퀴즈':'🚩 매입 퀴즈'} · ${c.flag} ${c.country}</h2><div style="font-size:18px;font-weight:800">${esc(p.q.text)}</div>${ch}
+    return `<div class="box"><h2>${p.purpose==='lm'?'⭐ 랜드마크 퀴즈':'🚩 매입 퀴즈'} · ${c.flag} ${c.country}</h2>${photoHTML(keyOf(p.cell),'ph-st')}<div style="font-size:18px;font-weight:800">${esc(p.q.text)}</div>${ch}
       ${p.result?`<div class="result-banner" style="color:${p.result.ok?'var(--ok)':'var(--bad)'}">${p.result.ok?'정답! 🎉':'오답 😢'}</div><div class="exp">💡 ${esc(p.q.e)}</div>`:`<div class="wait">${amR?'팀원과 상의하고 제출해요!':who+' 학생이 제출해요. 함께 상의해요!'}</div>`}</div>`;
   }
   const dis=amR?'':'disabled';const note=amR?'':`<div class="wait">${who} 학생이 결정해요</div>`;
   if(p.kind==='buy'){const tr=TIERS[cityOf(p.cell).tier];const c=cityOf(p.cell);
-    return `<div class="box"><h2>${c.flag} ${c.country} 땅을 살까요?</h2><div style="font-size:14px">${c.emoji} ${c.name} · 💡 ${c.point}</div>
+    return `<div class="box"><h2>${c.flag} ${c.country} 땅을 살까요?</h2>${photoHTML(keyOf(p.cell),'ph-st small')}<div style="font-size:14px">${c.emoji} ${c.name} · 💡 ${c.point}</div>
       <button class="btn sbig" ${dis||(t.cash<tr.price?'disabled':'')} onclick="act({type:'decide',opt:'buy'})">🚩 땅만 ${tr.price}억</button>
       <button class="btn gold sbig" ${dis||(t.cash<tr.price+tr.build?'disabled':'')} onclick="act({type:'decide',opt:'buybuild'})">🧱 땅+기초공사 ${tr.price+tr.build}억</button>
       <button class="btn alt sbig" ${dis} onclick="act({type:'decide',opt:'pass'})">패스</button>${note}</div>`}
@@ -918,7 +965,7 @@ function activeView(t,amR,rol){
   if(p.kind==='travel'){
     return `<div class="box"><h2>✈️ 세계여행! 어디로 갈까요?</h2>${amR?`<div class="tokrow">${BOARD.map((b,i)=>{if(i===18)return '';const lab=b.type==='city'?CITIES[b.key].flag+' '+CITIES[b.key].country+(ST.own[i]?' ('+ST.teams[ST.own[i].team].name+')':''):(b.type==='card'?'🎴 카드':CORNER[b.type].icon+' '+CORNER[b.type].name);return `<button class="btn sm alt" onclick="act({type:'decide',cell:${i}})">${lab}</button>`}).join('')}</div>`:note}</div>`}
   if(p.kind==='card'){const cd=CARDS[p.card];return `<div class="box" style="text-align:center"><div style="font-size:46px">${cd.icon}</div><h2>${cd.title}</h2><div>${cd.text}</div>${p.extra?`<div style="font-weight:800;margin-top:6px">${esc(p.extra)}</div>`:''}${cd.learn?`<div class="exp" style="text-align:left">💡 ${cd.learn}</div>`:''}</div>`}
-  if(p.kind==='landmark'){const c=cityOf(p.cell);return `<div class="box" style="text-align:center"><div style="font-size:56px">${c.emoji}</div><h2>⭐ 랜드마크 완공! ⭐</h2><div>${c.name}</div><div class="exp" style="text-align:left">💡 ${c.point}</div></div>`}
+  if(p.kind==='landmark'){const c=cityOf(p.cell);return `<div class="box" style="text-align:center">${photoHTML(keyOf(p.cell),'ph-st')||`<div style="font-size:56px">${c.emoji}</div>`}<h2>⭐ 랜드마크 완공! ⭐</h2><div>${c.name}</div><div class="exp" style="text-align:left">💡 ${c.point}</div></div>`}
   if(p.kind==='toll')return `<div class="box" style="text-align:center"><div style="font-size:46px">💸</div><h2>${esc(p.text)}</h2></div>`;
   if(p.kind==='info')return `<div class="box" style="text-align:center"><div style="font-size:46px">${p.icon}</div><h2>${esc(p.title)}</h2><div>${esc(p.text)}</div></div>`;
   return '';
@@ -935,6 +982,7 @@ function endView(p){
 
 /* ---------------- 시작 ---------------- */
 if(ROOM)startStudent();else startHost();
+loadImages();
 </script>
 </body>
 </html>
