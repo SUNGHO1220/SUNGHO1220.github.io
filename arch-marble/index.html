@@ -193,6 +193,8 @@ const TIERS={1:{price:20,build:10,toll:[2,6,15,30]},2:{price:30,build:15,toll:[3
 const LEVELS=['땅','기초공사','골조','랜드마크'];
 const LV_ICON=['🚩','🧱','🏗️','⭐'];
 const LV_SHORT=['땅만','기초','골조','랜드마크'];
+const UNLIM=999;
+const roundLabel=st=>st.settings.rounds>=UNLIM?`${st.round}라운드`:`${st.round} / ${st.settings.rounds} 라운드`;
 const START_CASH=200, SALARY=30, ALLQ_SEC=20;
 
 // 각 문제: q(문제), c[0]=정답, c[1..3]=오답, e(해설)
@@ -392,7 +394,7 @@ function makeTransport(room,onMsg){
    ========================================================= */
 let S=null,T=null,autoTimer=null,allqTimer=null,pubTimer=null;
 function newState(room){
-  return{room,phase:'lobby',settings:{teams:7,rounds:6},teams:[],players:{},own:{},round:1,turnTeam:0,stage:'roll',prompt:null,
+  return{room,phase:'lobby',settings:{teams:7,rounds:999},teams:[],players:{},own:{},round:1,turnTeam:0,stage:'roll',prompt:null,
     fund:10,deck:[],log:[],allq:null,dice:[1,1],landed:null,paused:false,reflections:{},results:null,rolling:false};
 }
 function makeTeams(n){
@@ -500,6 +502,7 @@ function nextTurn(){
   if(S.round>S.settings.rounds)return endGame();
   startTurn();
 }
+function lastTwo(){S.settings.rounds=S.round+1;log(`🔥 선생님 선언! ${S.round+1}라운드까지 하고 끝나요 (피버 타임: 통행료 2배)`);sync()}
 function skipRoller(){const t=team();if(S.stage!=='roll'||!t.order.length)return;t.rollIdx++;log(`↪️ ${t.name} 주사위 담당 변경 → ${pname(roller())}`);sync()}
 
 /* ---- 주사위 & 이동 ---- */
@@ -513,6 +516,7 @@ function doRoll(){
 function moveSteps(n,done){
   const t=team();
   const step=()=>{
+    if(S.phase!=='playing')return;
     if(n<=0){done();return}
     t.pos=(t.pos+1)%24;n--;
     if(t.pos===0){t.cash+=SALARY;t.tokens++;log(`🏁 ${t.name} 출발 통과: 월급 ${SALARY}억 + 공사권 1장`);toastHost(`${t.name} 월급 +${SALARY}억, 공사권 +1`)}
@@ -722,8 +726,8 @@ function hostLobby(){
         <div class="lbl">팀 수</div>
         <select onchange="S.settings.teams=+this.value;makeTeams(S.settings.teams);sync()">${[4,5,6,7,8].map(n=>`<option ${n===S.settings.teams?'selected':''}>${n}</option>`).join('')}</select>
         <div class="lbl">라운드 수 (팀당 턴 수)</div>
-        <select onchange="S.settings.rounds=+this.value;sync()">${[4,5,6,7,8,10].map(n=>`<option ${n===S.settings.rounds?'selected':''}>${n}</option>`).join('')}</select>
-        <div style="font-size:13px;color:var(--muted);margin-top:6px">7팀 × 6라운드 ≈ 30분. 마지막 2라운드는 피버 타임(통행료 2배).</div>
+        <select onchange="S.settings.rounds=+this.value;sync()">${[[UNLIM,'무제한 (선생님이 종료)'],[6,'6'],[8,'8'],[10,'10'],[12,'12'],[15,'15'],[20,'20']].map(([n,l])=>`<option value="${n}" ${n===S.settings.rounds?'selected':''}>${l}</option>`).join('')}</select>
+        <div style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5">무제한이면 수업 시간에 맞춰 선생님이 끝내요. 게임 중 <b>🔥 마지막 2라운드</b> 버튼으로 피버 타임(통행료 2배) 후 자동 종료하거나, <b>⏹ 지금 종료</b>로 바로 순위를 볼 수 있어요.</div>
         ${S._canResume?`<div class="lbl">저장된 게임</div><button class="btn alt" onclick="resumeSaved()">↩️ 방 ${S._canResume} 이어하기</button>`:''}
       </div>
       <div class="panel">
@@ -816,7 +820,7 @@ function hostGame(){
   return `<div class="game">
    <div class="board">${BOARD.map((_,i)=>cellHTML(i)).join('')}
     <div class="center">
-      <div class="ctop"><span>🗓️ ${S.round} / ${S.settings.rounds} 라운드</span>${isFever()?'<span class="fever">🔥 피버 타임 · 통행료 2배</span>':''}<span>🏛️ 기금 ${S.fund}억</span></div>
+      <div class="ctop"><span>🗓️ ${roundLabel(S)}</span>${isFever()?'<span class="fever">🔥 피버 타임 · 통행료 2배</span>':''}<span>🏛️ 기금 ${S.fund}억</span></div>
       <div class="turnline"><span class="chip" style="background:${t.color}">${t.name}</span><span style="font-size:.7em;color:var(--muted)">💰${t.cash}억 · 🏗️${t.tokens} · 🛡️${t.items.quake} · 📄${t.items.ins}</span>
         <span style="flex:1"></span><div class="dice"><div class="die${dieCls}">${S.rolling?'?':S.dice[0]}</div><div class="die${dieCls}">${S.rolling?'?':S.dice[1]}</div></div></div>
       <div class="stage">${hostStage()}</div>
@@ -836,7 +840,8 @@ function hostGame(){
       ${S.stage==='roll'?`<button class="btn sm" onclick="handleAction({type:'roll',pid:'T'})">🎲 대신 굴리기</button><button class="btn sm alt" onclick="skipRoller()">↪️ 다음 팀원</button>`:''}
       ${S.stage==='end'?`<button class="btn sm gold" onclick="nextTurn()">다음 턴 ▶</button>`:''}
       <button class="btn sm alt" onclick="S.paused=!S.paused;if(!S.paused&&S.stage==='end')schedNext(1200);else clearTimeout(autoTimer);sync()">${S.paused?'▶ 자동 진행':'⏸ 일시정지'}</button>
-      <button class="btn sm alt" onclick="if(confirm('지금 게임을 끝내고 결과를 볼까요?'))endGame()">🏁 종료</button>
+      ${S.settings.rounds-S.round>1?`<button class="btn sm alt" onclick="if(confirm('지금 라운드와 다음 라운드를 피버 타임(통행료 2배)으로 진행하고 끝낼까요?'))lastTwo()">🔥 마지막 2라운드</button>`:''}
+      <button class="btn sm" style="background:var(--bad)" onclick="if(confirm('지금 게임을 멈추고, 현재 재산으로 순위를 정할까요?'))endGame()">⏹ 지금 종료 · 순위 보기</button>
     </div>
     <div class="log">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div>
    </div></div>`;
@@ -847,6 +852,7 @@ function hostResults(){
   const dexKing=R.slice().sort((a,b)=>b.dex-a.dex)[0];
   return `<div class="results"><div class="title" style="text-align:center">🏆 세계 건축 마블 결과</div>
    <div class="podium">${order.map(k=>`<div class="pod" style="background:${top[k].color};height:${h[k]}px"><div style="font-size:34px">${['🥇','🥈','🥉'][k]}</div><div class="pn">${top[k].name}</div><div class="pt">${top[k].total}억</div></div>`).join('')}</div>
+   <div style="text-align:center;color:var(--muted);margin-bottom:6px">${S.round}라운드에서 종료 · 최종 = 현금 + 부동산(땅값+공사비) + 도감 보너스</div>
    <div style="text-align:center;font-weight:800;margin-bottom:12px">📖 건축 도감왕: ${dexKing?`${dexKing.name} (${dexKing.dex}/16)`:''}</div>
    <table class="rt"><tr><th>순위</th><th>팀</th><th>현금</th><th>부동산</th><th>랜드마크</th><th>도감</th><th>도감 보너스</th><th>최종</th></tr>
    ${R.map((r,k)=>`<tr><td>${k+1}</td><td><span class="dot" style="background:${r.color}"></span> ${r.name}</td><td>${r.cash}억</td><td>${r.prop}억</td><td>${r.landmarks}</td><td>${r.dex}</td><td>${r.dexB}억</td><td><b>${r.total}억</b></td></tr>`).join('')}</table>
@@ -923,7 +929,7 @@ function playView(p){
   }
   const fever=ST.round>ST.settings.rounds-2?' · 🔥피버':'';
   return `<div class="st">${stBar(p)}
-   <div style="text-align:center;font-size:13px;color:var(--muted);margin-top:6px">${ST.round}/${ST.settings.rounds} 라운드${fever}</div>
+   <div style="text-align:center;font-size:13px;color:var(--muted);margin-top:6px">${roundLabel(ST)}${fever}</div>
    ${main}
    <div class="box"><h2>🏙️ 우리 팀 도시</h2>${myCities(ti)}<div style="font-size:13px;color:var(--muted);margin-top:8px">📖 건축 도감 ${t.dex.length}/16 ${t.dex.map(k=>CITIES[k].flag).join('')}</div></div>
    <div class="box"><h2>📰 소식</h2><div style="font-size:13px;line-height:1.6">${ST.log.slice(0,5).map(esc).join('<br>')}</div></div></div>`;
