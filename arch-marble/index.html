@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>세계 건축 마블</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" onerror="this.remove()">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{
+  --paper:#f7f1e3; --ink:#1d2b3a; --muted:#6b7684; --line:#d9cdb2; --card:#fffdf7;
+  --s0:#d9963b; --s1:#c8453c; --s2:#2f6fd6; --s3:#1f9a8a;
+  --ok:#1f9a5a; --bad:#d64545; --gold:#e0a400;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:var(--paper);color:var(--ink);
+  background-image:linear-gradient(rgba(29,43,58,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(29,43,58,.04) 1px,transparent 1px);background-size:24px 24px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+.choice.right,.choice.wrong,.sch.right,.sch.wrong,.sch.mine{opacity:1!important}
+input,select{font-family:inherit}
+.btn{background:var(--ink);color:#fff;padding:10px 16px;font-size:15px}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.btn.gold{background:var(--gold);color:var(--ink)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-weight:800;color:#fff;font-size:.9em}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.conn{position:fixed;right:8px;bottom:6px;font-size:11px;color:var(--muted);z-index:50}
+
+/* ===== Teacher lobby ===== */
+.lobby{max-width:1100px;margin:0 auto;padding:28px 20px}
+.title{font-size:42px;font-weight:900;letter-spacing:-1px}
+.title small{display:block;font-size:16px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:4px}
+.lobby-grid{display:grid;grid-template-columns:340px 1fr;gap:22px;margin-top:22px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px}
+.code{font-size:64px;font-weight:900;letter-spacing:8px;text-align:center;color:var(--s1)}
+.qr{display:flex;justify-content:center;margin:10px 0}
+.qr img{width:230px;height:230px;image-rendering:pixelated}
+.url{font-size:13px;word-break:break-all;text-align:center;color:var(--muted)}
+.teams-lobby{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.tl{border-radius:14px;padding:10px;color:#fff;min-height:110px}
+.tl h4{font-size:18px;margin-bottom:6px}
+.tl div{font-size:14px;background:rgba(255,255,255,.22);border-radius:6px;padding:2px 6px;margin-top:3px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lbl{font-weight:800;margin:12px 0 6px}
+select{font-size:16px;padding:6px 10px;border-radius:9px;border:2px solid var(--line)}
+
+/* ===== Teacher game ===== */
+.game{display:flex;gap:14px;padding:10px;height:100vh}
+.board{--B:min(calc(100vh - 20px),64vw);width:var(--B);height:var(--B);flex:none;display:grid;
+  grid-template-columns:1.3fr repeat(5,1fr) 1.3fr;grid-template-rows:1.3fr repeat(5,1fr) 1.3fr;gap:3px;
+  background:var(--ink);padding:3px;border-radius:14px}
+.cell{background:var(--card);border-radius:6px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;padding:2px}
+.cell .band{position:absolute;left:0;right:0;top:0;height:16%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:calc(var(--B)/62)}
+.cell .flag{font-size:calc(var(--B)/30);margin-top:10%}
+.cell .cn{font-weight:900;font-size:calc(var(--B)/52)}
+.cell .bn{font-size:calc(var(--B)/78);color:var(--muted);font-weight:600}
+.cell.corner .cicon{font-size:calc(var(--B)/18)}
+.cell.corner .cn{font-size:calc(var(--B)/42)}
+.cell.cardcell{background:#fff4d1}
+.cell.cardcell .cicon{font-size:calc(var(--B)/22)}
+.cell.owned{box-shadow:inset 0 0 0 4px var(--tc)}
+.cell .lv{position:absolute;right:2px;bottom:1px;font-size:calc(var(--B)/60)}
+.cell .her{position:absolute;left:2px;bottom:1px;font-size:calc(var(--B)/60)}
+.cell.landed{outline:4px solid var(--gold);outline-offset:-4px;animation:pulse 1s infinite}
+@keyframes pulse{50%{outline-color:#fff}}
+.pawns{position:absolute;top:18%;left:2px;display:flex;flex-wrap:wrap;gap:1px;max-width:60%}
+.pawn{width:calc(var(--B)/40);height:calc(var(--B)/40);border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);font-size:calc(var(--B)/70);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+.center{grid-area:2/2/7/7;background:var(--paper);border-radius:8px;display:flex;flex-direction:column;padding:calc(var(--B)/60);overflow:hidden}
+.ctop{display:flex;justify-content:space-between;align-items:center;font-size:calc(var(--B)/48);font-weight:800}
+.fever{color:#fff;background:linear-gradient(90deg,#ff5f2e,#e0a400);padding:2px 10px;border-radius:99px;animation:pulse2 1s infinite}
+@keyframes pulse2{50%{opacity:.6}}
+.turnline{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:calc(var(--B)/40);font-weight:800}
+.dice{display:flex;gap:8px}
+.die{width:calc(var(--B)/14);height:calc(var(--B)/14);background:#fff;border:3px solid var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:calc(var(--B)/22);font-weight:900}
+.die.roll{animation:shake .25s infinite}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:calc(var(--B)/90);min-height:0}
+.bigicon{font-size:calc(var(--B)/11)}
+.stitle{font-size:calc(var(--B)/26);font-weight:900}
+.stext{font-size:calc(var(--B)/42);font-weight:600;max-width:95%}
+.learn{font-size:calc(var(--B)/50);background:#fff;border-left:5px solid var(--s3);padding:6px 10px;border-radius:6px;text-align:left;max-width:95%}
+.quizq{font-size:calc(var(--B)/34);font-weight:900;max-width:96%}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.choice{background:#fff;border:3px solid var(--ink);color:var(--ink);padding:calc(var(--B)/110) 10px;font-size:calc(var(--B)/46);text-align:left;border-radius:12px;font-weight:700}
+.choice b{display:inline-block;width:1.5em;color:var(--s1)}
+.choice.right{background:#d8f5e3;border-color:var(--ok)}
+.choice.wrong{background:#fde0e0;border-color:var(--bad)}
+.cityinfo{display:flex;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:8px 12px;border:2px solid var(--line);max-width:96%;text-align:left}
+.cityinfo .e{font-size:calc(var(--B)/14)}
+.cityinfo h3{font-size:calc(var(--B)/34)}
+.cityinfo p{font-size:calc(var(--B)/56);color:var(--ink)}
+.opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.opts .btn{font-size:calc(var(--B)/50)}
+.travelgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:100%}
+.travelgrid button{font-size:calc(var(--B)/70);padding:4px;background:#fff;border:2px solid var(--line);border-radius:8px}
+.cbottom{display:flex;justify-content:space-between;font-size:calc(var(--B)/58);font-weight:700;color:var(--muted);gap:8px}
+.side{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden}
+.sidehead{display:flex;justify-content:space-between;align-items:center}
+.sidehead .rc{font-weight:900;font-size:20px}
+.sidehead .rc span{color:var(--s1);letter-spacing:3px}
+.tcards{display:flex;flex-direction:column;gap:5px}
+.tc{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:5px 10px}
+.tc.active{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold);background:#fff8df}
+.tc .rank{font-weight:900;font-size:18px;color:var(--muted)}
+.tc .nm{font-weight:900;font-size:17px;display:flex;align-items:center;gap:6px}
+.tc .meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc .cash{font-weight:900;font-size:19px;text-align:right}
+.tc .cash small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.controls{display:flex;gap:6px;flex-wrap:wrap}
+.log{flex:1;overflow:auto;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;min-height:60px}
+.log div{padding:2px 0;border-bottom:1px dashed #eee}
+.miniqr img{width:84px;height:84px}
+
+/* results */
+.results{max-width:1100px;margin:0 auto;padding:24px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin:20px 0}
+.pod{text-align:center;color:#fff;border-radius:14px 14px 0 0;padding:12px;width:180px}
+.pod .pn{font-size:24px;font-weight:900}
+.pod .pt{font-size:20px;font-weight:800}
+table.rt{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:17px}
+table.rt th,table.rt td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+table.rt th{background:var(--ink);color:#fff}
+.refl{margin-top:18px}
+.refl div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:6px}
+
+/* ===== Student ===== */
+.st{max-width:520px;margin:0 auto;padding:14px;min-height:100vh}
+.stbar{display:flex;justify-content:space-between;align-items:center;border-radius:16px;padding:10px 14px;color:#fff;font-weight:900}
+.stbar .big{font-size:22px}
+.stbar .money{text-align:right;font-size:22px}
+.stbar .money small{display:block;font-size:12px;font-weight:600;opacity:.9}
+.box{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
+.box h2{font-size:20px;margin-bottom:8px}
+.sbig{width:100%;padding:22px;font-size:26px;border-radius:18px;margin-top:10px}
+.sch{display:block;width:100%;text-align:left;padding:14px;font-size:17px;margin-top:8px;background:#fff;border:3px solid var(--ink);border-radius:14px;color:var(--ink);font-weight:700}
+.sch.right{background:#d8f5e3;border-color:var(--ok)}
+.sch.wrong{background:#fde0e0;border-color:var(--bad)}
+.sch.mine{border-color:var(--s2);background:#e6efff}
+.wait{color:var(--muted);font-weight:700;text-align:center;padding:10px}
+.timer{height:8px;background:#eee;border-radius:9px;overflow:hidden;margin:6px 0 4px}
+.timer i{display:block;height:100%;background:var(--s1);transition:width .5s linear}
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tbtns button{padding:16px;font-size:20px;color:#fff;border-radius:14px}
+.name-in{width:100%;font-size:20px;padding:12px;border-radius:12px;border:2px solid var(--line)}
+.mycities{display:flex;flex-wrap:wrap;gap:6px}
+.mycities span{background:#fff;border:2px solid var(--line);border-radius:10px;padding:4px 8px;font-size:14px;font-weight:700}
+.tokrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.result-banner{font-size:22px;font-weight:900;text-align:center;margin:6px 0}
+.exp{font-size:15px;background:#fff;border-left:5px solid var(--s3);padding:8px 10px;border-radius:8px;margin-top:8px}
+textarea{width:100%;min-height:90px;font-size:17px;padding:10px;border-radius:12px;border:2px solid var(--line);font-family:inherit}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;z-index:99;font-size:15px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="conn" id="conn"></div>
+<script>
+/* =========================================================
+   세계 건축 마블  — 교사 화면(보드) + 학생 폰 화면 한 파일
+   ?room=1234  → 학생 화면,  ?local=1 → 같은 브라우저 탭끼리 테스트
+   ========================================================= */
+const SB_URL='https://unragzxjbbwlpvptojhi.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVucmFnenhqYmJ3bHB2cHRvamhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1MDgxNDMsImV4cCI6MjEwNjA4NDE0M30.GM_JlhBWowpHhHT4OjDKNdwhumrPFtyocZva0z3iraQ';
+
+/* ---------------- 게임 데이터 ---------------- */
+const SIDES=[{name:'아프리카·중동',color:'var(--s0)'},{name:'아시아',color:'var(--s1)'},{name:'유럽',color:'var(--s2)'},{name:'아메리카·오세아니아',color:'var(--s3)'}];
+const TIERS={1:{price:20,build:10,toll:[2,6,15,30]},2:{price:30,build:15,toll:[3,9,22,45]},3:{price:40,build:20,toll:[4,12,30,60]},4:{price:50,build:25,toll:[5,15,40,75]},5:{price:60,build:30,toll:[6,18,45,90]}};
+const LEVELS=['땅','기초공사','골조','랜드마크'];
+const LV_ICON=['🚩','🧱','🏗️','⭐'];
+const START_CASH=200, SALARY=30, ALLQ_SEC=20;
+
+// 각 문제: q(문제), c[0]=정답, c[1..3]=오답, e(해설)
+const CITIES={
+ egypt:{country:'이집트',flag:'🇪🇬',name:'기자의 대피라미드',emoji:'🔺',tier:1,side:0,year:'기원전 약 2560년',material:'석회암·화강암 돌 블록',
+  point:'아래가 넓고 위로 갈수록 좁아지는 사각뿔이라 무게가 고르게 퍼져 4,500년을 버텼어요.',
+  qs:[{q:'이집트 피라미드는 주로 무엇을 위해 지어졌을까요?',c:['파라오(왕)의 무덤','곡식을 보관하는 창고','군대가 지키는 요새','시장과 상점'],e:'피라미드는 파라오가 죽은 뒤 영원히 머무를 곳으로 지은 거대한 무덤이에요.'},
+      {q:'대피라미드를 지은 주재료는 무엇일까요?',c:['거대한 돌 블록','진흙 벽돌','나무 기둥','철골'],e:'석회암과 화강암 돌 블록을 약 230만 개나 쌓아 올렸어요.'},
+      {q:'피라미드처럼 아래가 넓고 위가 좁은 모양의 장점은?',c:['무게가 아래로 고르게 퍼져 무너지지 않는다','바람을 모아 실내가 시원하다','재료가 아주 적게 든다','빗물을 모아 쓸 수 있다'],e:'넓은 밑면이 위의 무게를 나눠 받아 매우 안정적인 구조예요.'}],
+  lm:{q:'기자의 대피라미드는 지금으로부터 약 몇 년 전에 지어졌을까요?',c:['약 4,500년 전','약 1,000년 전','약 2,000년 전','약 10,000년 전'],e:'기원전 2560년 무렵, 약 4,500년 전 고대 이집트 고왕국 시대에 지어졌어요.'}},
+ mali:{country:'말리',flag:'🇲🇱',name:'젠네 대모스크',emoji:'🏜️',tier:1,side:0,year:'1907년(현재 건물)',material:'진흙 벽돌·짚·나무',
+  point:'세계에서 가장 큰 흙 건축물! 두꺼운 흙벽이 뜨거운 낮의 열을 막아 줘요.',
+  qs:[{q:'말리의 젠네 대모스크는 주로 무엇으로 지었을까요?',c:['진흙(흙벽돌)','대리석','철근콘크리트','유리와 철'],e:'진흙에 짚을 섞은 흙벽돌로 지은, 세계에서 가장 큰 흙 건축물이에요.'},
+      {q:'젠네 대모스크 벽에 가시처럼 튀어나온 나무 막대들의 역할은?',c:['벽을 고칠 때 올라서는 발판','순수한 장식','새들이 사는 둥지','번개를 막는 피뢰침'],e:'흙벽을 다시 바를 때 사람들이 딛고 올라가는 발판(비계) 역할을 해요.'},
+      {q:'더운 지역에서 두꺼운 흙벽이 좋은 이유는?',c:['낮의 뜨거운 열이 안으로 잘 들어오지 않는다','비가 오면 더 단단해진다','건물이 가벼워진다','소리가 잘 울린다'],e:'두꺼운 흙벽은 열을 천천히 전달해서 낮에도 실내가 비교적 시원해요.'}],
+  lm:{q:'젠네 대모스크를 지키기 위해 마을 사람들이 매년 함께 하는 일은?',c:['다 함께 벽에 진흙을 새로 바르는 축제','건물 전체를 새로 페인트칠하기','지붕을 금속으로 바꾸기','건물을 옆으로 옮기기'],e:'비에 깎인 흙벽을 주민들이 축제처럼 모여 해마다 다시 발라요.'}},
+ turkey:{country:'튀르키예',flag:'🇹🇷',name:'아야 소피아',emoji:'🌙',tier:1,side:0,year:'537년',material:'벽돌·돌·모르타르',
+  point:'네모난 공간 위에 거대한 둥근 돔을 올린 기술이 핵심! 돔 아래 창문 덕분에 돔이 떠 있는 것처럼 보여요.',
+  qs:[{q:'아야 소피아의 가장 대표적인 구조는?',c:['거대한 둥근 돔(지붕)','뾰족한 피라미드 지붕','철골 뼈대','계단식 피라미드'],e:'지름 약 30m가 넘는 거대한 돔이 아야 소피아의 상징이에요.'},
+      {q:'아야 소피아가 처음 지어졌을 때의 용도는?',c:['크리스트교 성당','왕의 무덤','원형 경기장','기차역'],e:'처음에는 성당이었고, 이후 모스크·박물관을 거쳐 지금은 다시 모스크로 쓰여요.'},
+      {q:'돔 아래쪽에 창문이 빙 둘러 있어서 생기는 효과는?',c:['빛이 들어와 돔이 공중에 떠 있는 듯 보인다','바람이 세게 불어 시원하다','소리가 밖으로 새어 나간다','돔이 더 무거워진다'],e:'창으로 들어오는 빛 때문에 돔이 마치 하늘에 매달린 것처럼 보여요.'}],
+  lm:{q:'아야 소피아는 어느 제국 시대에 지어졌을까요?',c:['비잔틴(동로마) 제국','오스만 제국','몽골 제국','페르시아 제국'],e:'537년 비잔틴 제국의 유스티니아누스 황제 때 완성되었어요.'}},
+ uae:{country:'아랍에미리트',flag:'🇦🇪',name:'부르즈 할리파',emoji:'🌆',tier:1,side:0,year:'2010년',material:'철근콘크리트·철골·유리',
+  point:'높이 약 828m, 세계에서 가장 높은 건물! Y자 모양 평면이 강한 바람을 분산시켜요.',
+  qs:[{q:'세계에서 가장 높은 건물, 부르즈 할리파의 높이는 약 얼마일까요?',c:['약 828m','약 300m','약 500m','약 1,200m'],e:'약 828m로, 2010년 완공 이후 세계에서 가장 높은 건물이에요.'},
+      {q:'부르즈 할리파를 위에서 보면 Y자 모양인 이유는?',c:['바람의 힘을 분산시켜 안정적으로 서 있기 위해','햇빛을 모으기 위해','엘리베이터를 줄이기 위해','글자 모양이 멋있어서'],e:'초고층 건물은 바람이 가장 큰 적! Y자 평면이 바람을 흩어 흔들림을 줄여요.'},
+      {q:'뜨거운 사막에서 콘크리트가 너무 빨리 굳지 않게 한 방법은?',c:['밤에 얼음을 섞어 콘크리트를 부었다','물을 아예 넣지 않았다','콘크리트를 냉장고에 넣었다','겨울에만 공사했다'],e:'콘크리트가 너무 빨리 마르면 갈라져서, 기온이 낮은 밤에 얼음을 섞어 부었어요.'}],
+  lm:{q:'부르즈 할리파의 주요 구조 재료는?',c:['철근콘크리트와 철골','나무와 흙','돌과 모르타르','유리만으로'],e:'아래는 튼튼한 철근콘크리트, 꼭대기 첨탑은 철골로 지었어요.'}},
+ india:{country:'인도',flag:'🇮🇳',name:'타지마할',emoji:'🕌',tier:2,side:1,year:'1653년 무렵 완공',material:'흰 대리석·보석 상감',
+  point:'무굴 황제 샤자한이 왕비를 기리며 지은 무덤. 좌우가 완벽하게 대칭이에요.',
+  qs:[{q:'타지마할은 무엇을 위해 지어졌을까요?',c:['세상을 떠난 왕비를 기리는 무덤','황제가 사는 궁전','군사 요새','시장'],e:'무굴 제국 황제 샤자한이 왕비 뭄타즈 마할을 기리며 지은 무덤이에요.'},
+      {q:'타지마할의 주재료는?',c:['흰 대리석','붉은 진흙 벽돌','나무','철과 유리'],e:'흰 대리석에 보석을 박아 꾸며서 시간에 따라 색이 달라 보여요.'},
+      {q:'타지마할 디자인의 가장 큰 특징은?',c:['좌우가 완벽하게 대칭이다','건물이 한쪽으로 기울어 있다','지붕이 평평하다','창문이 하나도 없다'],e:'정원·건물·첨탑까지 좌우가 완벽하게 대칭을 이루어요.'}],
+  lm:{q:'타지마할의 네 첨탑이 바깥쪽으로 살짝 기울어 있는 이유로 알려진 것은?',c:['지진으로 무너져도 본 건물 쪽으로 쓰러지지 않게','바람 소리를 내려고','물을 흘려보내려고','실수로 잘못 지어서'],e:'첨탑이 무너지더라도 중앙의 무덤 건물을 덮치지 않도록 바깥으로 기울였다고 알려져 있어요.'}},
+ cambodia:{country:'캄보디아',flag:'🇰🇭',name:'앙코르와트',emoji:'🛕',tier:2,side:1,year:'12세기',material:'사암·라테라이트',
+  point:'세계에서 가장 큰 종교 건축물. 넓은 해자(물길)가 사원을 둘러싸고 있어요.',
+  qs:[{q:'앙코르와트를 지은 주재료는?',c:['사암(모래가 굳은 돌)','대리석','철근콘크리트','나무'],e:'사암 블록을 쌓고 그 위에 섬세한 부조를 새겼어요.'},
+      {q:'앙코르와트 사원을 빙 둘러싸고 있는 것은?',c:['넓은 해자(물길)','높은 철조망','유리 벽','모래 언덕'],e:'폭 약 190m의 해자가 사원을 감싸고 있어요. 바다로 둘러싸인 신들의 세계를 표현했다고 해요.'},
+      {q:'앙코르와트 중앙의 다섯 탑은 무엇을 상징할까요?',c:['신들이 산다는 메루산','다섯 명의 왕','다섯 개의 바다','손가락 다섯 개'],e:'힌두교 우주관에서 세상의 중심인 메루산의 다섯 봉우리를 나타내요.'}],
+  lm:{q:'앙코르와트를 지은 나라는?',c:['크메르 제국','몽골 제국','무굴 제국','잉카 제국'],e:'12세기 크메르 제국의 왕 수르야바르만 2세 때 지어졌어요.'}},
+ china:{country:'중국',flag:'🇨🇳',name:'자금성',emoji:'🐉',tier:2,side:1,year:'1420년',material:'나무·벽돌·노란 유리기와',
+  point:'명·청 황제의 궁궐로, 세계에서 가장 큰 목조 궁궐 건축군이에요.',
+  qs:[{q:'자금성은 누가 살던 곳일까요?',c:['명나라·청나라의 황제','이집트의 파라오','로마의 시민','몽골의 유목민'],e:'명나라와 청나라 약 500년 동안 황제들이 살던 궁궐이에요.'},
+      {q:'자금성 지붕의 노란 기와는 무엇을 뜻할까요?',c:['황제만 쓸 수 있는 색','가을의 낙엽','금광의 위치','비가 많이 오는 지역'],e:'노란색은 황제를 상징하는 색이어서 궁궐 지붕에 썼어요.'},
+      {q:'자금성 건물의 기본 뼈대 재료는?',c:['나무(목조)','철골','유리','흙벽돌만'],e:'거대한 나무 기둥과 들보를 짜 맞춘 목조 건축이에요.'}],
+  lm:{q:'처마 밑에서 나무 부재를 짜 맞춰 무거운 지붕을 받치는 장치는?',c:['두공(공포)','아치','버팀벽','트러스'],e:'나무 조각을 층층이 짜 맞춘 두공(공포)이 지붕 무게를 기둥으로 전달해요. 우리 한옥에도 있어요.'}},
+ japan:{country:'일본',flag:'🇯🇵',name:'히메지성',emoji:'🏰',tier:2,side:1,year:'1609년',material:'나무·돌 성벽·흰 회반죽',
+  point:'하얀 회반죽 벽이 불에 강하고, 흰 새가 날개를 편 모습 같아 \'백로성\'이라 불려요.',
+  qs:[{q:'히메지성의 별명은?',c:['백로성(흰 새의 성)','검은 까마귀성','황금성','바다의 성'],e:'하얀 벽이 백로가 날개를 편 모습 같아서 백로성(시라사기성)이라 불려요.'},
+      {q:'히메지성 벽을 흰 회반죽으로 바른 가장 큰 이유는?',c:['불에 잘 타지 않게 하려고','여름에 더 따뜻하게 하려고','무게를 늘리려고','소리를 크게 울리려고'],e:'나무 건물은 불에 약해서, 회반죽을 두껍게 발라 화재를 막았어요.'},
+      {q:'히메지성의 기본 구조는?',c:['돌로 쌓은 성벽 위에 세운 나무 건물','철근콘크리트 빌딩','진흙 벽돌 탑','유리 돔'],e:'높은 돌 성벽 위에 나무로 짠 건물을 올린 일본 성의 전형이에요.'}],
+  lm:{q:'일본 성 한가운데 우뚝 솟은 높은 망루 건물을 무엇이라고 할까요?',c:['천수각','미나레트','지구라트','오벨리스크'],e:'천수각은 성의 상징이자 전투 때 지휘하던 가장 높은 건물이에요.'}},
+ greece:{country:'그리스',flag:'🇬🇷',name:'파르테논 신전',emoji:'🏛️',tier:3,side:2,year:'기원전 432년 무렵',material:'대리석',
+  point:'아테나 여신의 신전. 기둥 가운데를 살짝 불룩하게 만들어 멀리서도 곧고 튼튼해 보이게 했어요.',
+  qs:[{q:'파르테논 신전은 어느 신을 모신 곳일까요?',c:['아테나','제우스','포세이돈','아폴론'],e:'아테네의 수호신 아테나 여신을 모신 신전이에요.'},
+      {q:'파르테논 신전 기둥의 양식은?',c:['도리아식','코린트식','고딕식','아르데코'],e:'굵고 단순한 도리아식 기둥이 신전을 둘러싸고 있어요.'},
+      {q:'파르테논 기둥의 가운데가 살짝 불룩한 이유는?',c:['멀리서 봤을 때 곧고 튼튼해 보이게(착시 보정)','빗물이 잘 흐르게','재료를 아끼려고','실수로'],e:'완전히 곧은 기둥은 가운데가 가늘어 보여서, 일부러 살짝 볼록하게 만들었어요.'}],
+  lm:{q:'파르테논 신전이 서 있는 아테네의 언덕 이름은?',c:['아크로폴리스','올림포스','카피톨리노','몽마르트르'],e:'아테네의 높은 언덕 아크로폴리스 위에 세워졌어요.'}},
+ italy:{country:'이탈리아',flag:'🇮🇹',name:'콜로세움',emoji:'🏟️',tier:3,side:2,year:'서기 80년',material:'로마 콘크리트·돌·벽돌',
+  point:'아치를 반복해 쌓아 5만 명이 들어가는 거대한 원형 경기장을 만들었어요.',
+  qs:[{q:'콜로세움 외벽에 반복되는 대표적인 구조는?',c:['아치','돔','피라미드','철골 트러스'],e:'둥근 아치를 층층이 반복해 무게를 나누면서도 거대하게 지었어요.'},
+      {q:'콜로세움은 무엇을 하던 곳일까요?',c:['검투사 경기 등을 보던 원형 경기장','황제의 무덤','기도하는 신전','곡식 창고'],e:'검투사 경기와 각종 공연을 보던 고대 로마의 원형 경기장이에요.'},
+      {q:'콜로세움에는 약 몇 명이 들어갈 수 있었을까요?',c:['약 5만 명','약 500명','약 5천 명','약 50만 명'],e:'약 5만 명이 들어갈 수 있었고, 출입구가 많아 금방 드나들 수 있었어요.'}],
+  lm:{q:'로마인이 화산재를 섞어 만들어 지금까지 버티게 한 건축 재료는?',c:['로마 콘크리트','강철','플라스틱','유리'],e:'화산재를 섞은 로마 콘크리트는 2,000년이 지나도 튼튼해요.'}},
+ france:{country:'프랑스',flag:'🇫🇷',name:'에펠탑',emoji:'🗼',tier:3,side:2,year:'1889년',material:'철(연철)',
+  point:'철 조각을 삼각형 그물처럼 엮어 가볍고 바람에 강한 300m 철탑을 만들었어요.',
+  qs:[{q:'에펠탑의 주재료는?',c:['철','돌','나무','콘크리트'],e:'약 7,000톤이 넘는 철 부재를 리벳으로 이어 붙였어요.'},
+      {q:'에펠탑이 지어진 계기는?',c:['1889년 파리 만국박람회','왕의 즉위식','올림픽','전쟁 승리 기념'],e:'프랑스 혁명 100주년을 맞은 1889년 파리 만국박람회를 위해 지었어요.'},
+      {q:'에펠탑처럼 철 부재를 삼각형 그물 모양으로 엮으면 좋은 점은?',c:['가벼우면서도 튼튼하고 바람이 잘 통과한다','무거워져서 안정적이다','햇빛을 막아 준다','소리가 잘 울린다'],e:'구멍이 많은 격자 구조라 바람이 빠져나가고, 삼각형은 모양이 잘 변하지 않아요.'}],
+  lm:{q:'원래 철거될 예정이던 에펠탑이 살아남은 이유는?',c:['무선 통신 안테나로 쓸모가 인정되어서','너무 무거워 옮길 수 없어서','왕이 반대해서','관광객이 없어서'],e:'라디오·무선 통신용 안테나로 쓰이면서 철거 위기를 넘겼어요.'}},
+ spain:{country:'스페인',flag:'🇪🇸',name:'사그라다 파밀리아',emoji:'⛪',tier:3,side:2,year:'1882년 착공(건설 중)',material:'돌·콘크리트',
+  point:'가우디가 자연에서 영감을 받아 설계한 성당. 140년 넘게 아직도 짓고 있어요.',
+  qs:[{q:'사그라다 파밀리아를 설계한 건축가는?',c:['안토니 가우디','귀스타브 에펠','미켈란젤로','르 코르뷔지에'],e:'스페인 건축가 안토니 가우디가 평생을 바친 작품이에요.'},
+      {q:'사그라다 파밀리아의 특별한 점은?',c:['1882년에 시작해 지금도 짓고 있다','하루 만에 지었다','땅속에 지었다','종이로 지었다'],e:'1882년 공사를 시작해 140년이 넘도록 건설 중이에요.'},
+      {q:'성당 안 기둥들은 무엇을 닮았을까요?',c:['가지를 뻗은 나무 숲','물고기 비늘','벌집','구름'],e:'기둥이 위에서 나뭇가지처럼 갈라져 마치 숲속에 있는 느낌을 줘요.'}],
+  lm:{q:'가우디가 튼튼한 아치 모양을 찾기 위해 쓴 방법은?',c:['끈과 쇠사슬을 거꾸로 매달아 본 모형','컴퓨터 시뮬레이션','주사위 던지기','투표'],e:'끈을 매달면 생기는 곡선을 뒤집으면 무게를 잘 견디는 아치가 돼요.'}},
+ peru:{country:'페루',flag:'🇵🇪',name:'마추픽추',emoji:'⛰️',tier:4,side:3,year:'15세기',material:'화강암 돌',
+  point:'접착제 없이 돌을 빈틈없이 맞춰 쌓아, 지진에도 돌이 흔들렸다 제자리로 돌아와요.',
+  qs:[{q:'마추픽추를 만든 문명은?',c:['잉카','마야','아즈텍','로마'],e:'15세기 잉카 제국이 안데스산맥 높은 곳에 세운 도시예요.'},
+      {q:'마추픽추 돌담 쌓기의 특징은?',c:['모르타르(접착제) 없이 빈틈없이 맞춰 쌓았다','시멘트로 단단히 붙였다','나무못으로 고정했다','진흙을 두껍게 발랐다'],e:'돌을 정밀하게 깎아 칼날 하나 들어가지 않을 만큼 딱 맞췄어요.'},
+      {q:'그렇게 쌓은 돌담이 특히 강한 자연재해는?',c:['지진','홍수','가뭄','황사'],e:'지진 때 돌들이 살짝 움직였다가 다시 제자리로 돌아와 잘 무너지지 않아요.'}],
+  lm:{q:'산비탈의 계단식 밭(테라스)이 한 역할은?',c:['농사 지을 땅을 만들고 빗물을 빼 산사태를 막았다','적의 침입을 알렸다','물고기를 길렀다','관광객이 앉는 의자'],e:'계단식 밭은 경작지가 되면서 배수가 잘 되어 비탈이 무너지는 것을 막았어요.'}},
+ usa:{country:'미국',flag:'🇺🇸',name:'엠파이어 스테이트 빌딩',emoji:'🏙️',tier:4,side:3,year:'1931년',material:'철골·석회암 외장',
+  point:'철골 뼈대로 102층을 약 1년여 만에 올린 마천루의 상징이에요.',
+  qs:[{q:'엠파이어 스테이트 빌딩의 구조 방식은?',c:['철골 구조','목조 구조','흙벽돌 구조','돌 쌓기 구조'],e:'강철 기둥과 보로 뼈대를 세우고 바깥을 돌로 감쌌어요.'},
+      {q:'엠파이어 스테이트 빌딩이 있는 도시는?',c:['뉴욕','시카고','로스앤젤레스','워싱턴'],e:'미국 뉴욕 맨해튼에 있어요.'},
+      {q:'엠파이어 스테이트 빌딩의 놀라운 건설 기록은?',c:['102층을 약 1년여 만에 완공','100년 동안 지음','손으로만 지음','바다 위에 지음'],e:'공장에서 만든 부재를 빠르게 조립해 1931년, 약 1년여 만에 완공했어요.'}],
+  lm:{q:'엠파이어 스테이트 빌딩의 장식 양식은?',c:['아르데코','고딕','바로크','한옥 양식'],e:'직선과 기하학 무늬가 특징인 1920~30년대 아르데코 양식이에요.'}},
+ australia:{country:'호주',flag:'🇦🇺',name:'시드니 오페라하우스',emoji:'🎭',tier:4,side:3,year:'1973년',material:'콘크리트·흰 타일',
+  point:'돛 또는 조개껍데기 같은 지붕. 곡면 조각을 공장에서 미리 만들어 조립했어요.',
+  qs:[{q:'시드니 오페라하우스 지붕은 무엇을 닮았다고 할까요?',c:['바다 위의 돛, 조개껍데기','피라미드','버섯','왕관'],e:'항구 위에 펼쳐진 요트의 돛이나 조개껍데기처럼 보여요.'},
+      {q:'시드니 오페라하우스를 설계한 사람은?',c:['덴마크 건축가 예른 웃손','안토니 가우디','귀스타브 에펠','미켈란젤로'],e:'국제 설계 공모전에서 덴마크 건축가 예른 웃손의 안이 뽑혔어요.'},
+      {q:'오페라하우스 지붕 표면을 덮은 것은?',c:['100만 장이 넘는 흰 타일','금박','나무판자','유리판만'],e:'100만 장이 넘는 흰색·크림색 타일이 햇빛에 반짝여요.'}],
+  lm:{q:'곡선 지붕을 실제로 지을 수 있게 한 해결책은?',c:['모든 지붕 조각을 하나의 공(구) 표면에서 잘라낸 모양으로 통일','지붕을 천으로 만들기','지붕을 없애기','손으로 하나씩 깎기'],e:'공 표면을 잘라낸 같은 곡률로 통일해서, 조각을 공장에서 미리 만들어 조립할 수 있었어요.'}},
+ korea:{country:'대한민국',flag:'🇰🇷',name:'경복궁 & 롯데월드타워',emoji:'🏯',tier:5,side:3,year:'1395년 / 2017년',material:'나무·기와 / 철근콘크리트·철골',
+  point:'전통 한옥의 지혜와 555m 초고층 기술이 함께 있는 나라! 한옥 처마는 여름 햇빛은 막고 겨울 햇빛은 들여요.',
+  qs:[{q:'경복궁을 처음 지은 왕조는?',c:['조선','고려','신라','백제'],e:'1395년 조선 태조 때 지은 조선의 으뜸 궁궐이에요.'},
+      {q:'한옥의 처마가 길게 나와 있는 이유는?',c:['높은 여름 햇빛은 막고 낮은 겨울 햇빛은 들이려고','비둘기가 앉으라고','건물을 무겁게 하려고','지붕을 화려하게만 하려고'],e:'여름 해는 높이 떠서 처마에 가려지고, 겨울 해는 낮게 떠서 방 안 깊이 들어와요.'},
+      {q:'궁궐 건물에 칠한 알록달록한 단청의 역할은?',c:['나무를 보호하고 아름답게 꾸민다','불을 잘 붙게 한다','건물을 가볍게 한다','소리를 막는다'],e:'단청은 나무가 썩거나 벌레 먹는 것을 막고 건물을 장식해요.'}],
+  lm:{q:'우리나라에서 가장 높은 건물인 롯데월드타워의 높이는?',c:['약 555m(123층)','약 250m','약 828m','약 1,000m'],e:'123층, 약 555m로 국내에서 가장 높은 건물이에요(2017년 개장).'}},
+};
+// 보드 24칸 (0=출발, 반시계 방향 진행 표시)
+const BOARD=[
+ {type:'start'},{type:'city',key:'egypt'},{type:'city',key:'mali'},{type:'card'},{type:'city',key:'turkey'},{type:'city',key:'uae'},
+ {type:'stop'},{type:'city',key:'india'},{type:'city',key:'cambodia'},{type:'card'},{type:'city',key:'china'},{type:'city',key:'japan'},
+ {type:'fund'},{type:'city',key:'greece'},{type:'city',key:'italy'},{type:'card'},{type:'city',key:'france'},{type:'city',key:'spain'},
+ {type:'travel'},{type:'city',key:'peru'},{type:'city',key:'usa'},{type:'card'},{type:'city',key:'australia'},{type:'city',key:'korea'}
+];
+const CORNER={start:{icon:'🏁',name:'출발',sub:'월급 30억+공사권'},stop:{icon:'🚧',name:'공사 중단',sub:'안전점검 1턴 쉼'},fund:{icon:'🏛️',name:'보존기금',sub:'모인 기금 획득'},travel:{icon:'✈️',name:'세계여행',sub:'원하는 칸 이동'}};
+const CARDS={
+ quake:{icon:'🌋',title:'대지진 발생!',text:'모든 팀의 가장 높은 건물이 한 단계 내려가요. 내진 설계 카드가 있으면 막을 수 있어요.',learn:'내진 설계는 건물이 흔들림을 견디거나 흡수하도록 설계하는 거예요. 마추픽추의 돌담처럼 옛 건축에도 지혜가 숨어 있어요.'},
+ seismic:{icon:'🛡️',title:'내진 설계 도입',text:'내진 설계 카드 1장을 얻었어요. 지진이 와도 건물을 지킬 수 있어요.',learn:'건물 기초에 고무 같은 장치를 넣으면 땅의 흔들림이 건물에 덜 전달돼요(면진 설계).'},
+ ins:{icon:'📄',title:'건축 보험 가입',text:'다음에 내야 할 통행료 1번이 면제돼요.',learn:'큰 공사에는 사고와 재해에 대비해 반드시 보험을 들어요.'},
+ unesco:{icon:'🌐',title:'유네스코 세계유산 지정',text:'우리 팀의 가장 높은 단계 도시 통행료가 영원히 2배가 돼요!',learn:'이 게임 속 건축물 대부분이 인류 모두가 지켜야 할 세계유산이에요.'},
+ tour:{icon:'📸',title:'관광 붐',text:'관광객이 몰려왔어요! 20억을 받아요.',learn:'멋진 건축물 하나가 도시 전체를 먹여 살리기도 해요. 이것을 \'랜드마크 효과\'라고 해요.'},
+ ticket:{icon:'✈️',title:'항공권 당첨',text:'원하는 칸으로 바로 날아가요!',learn:''},
+ token:{icon:'🏗️',title:'건설 장비 지원',text:'공사권 1장을 받아요.',learn:'타워크레인 같은 건설 장비 덕분에 초고층 건물을 빠르게 지을 수 있어요.'},
+ contest:{icon:'🏆',title:'설계 공모전 우승',text:'상금 15억을 받아요!',learn:'시드니 오페라하우스도 국제 설계 공모전에서 뽑힌 작품이에요.'},
+ inspect:{icon:'🚧',title:'안전점검 불합격',text:'공사 중단 칸으로 이동하고 다음 차례를 쉬어요.',learn:'안전점검은 사고를 막는 가장 중요한 절차예요.'},
+ donate:{icon:'🏛️',title:'문화재 보수 기부',text:'10억을 문화유산 보존기금에 기부해요.',learn:'오래된 건축물은 끊임없이 고치고 돌봐야 지킬 수 있어요.'},
+ steel:{icon:'⛓️',title:'철강 가격 폭등',text:'우리 팀 건물 단계 합계 × 3억을 보존기금에 내요.',learn:'철근·철골 값이 오르면 공사비 전체가 크게 올라요.'},
+ green:{icon:'🌱',title:'친환경 건축 인증',text:'우리 팀 도시 수 × 4억을 받아요.',learn:'한옥의 처마, 젠네 모스크의 흙벽처럼 햇빛과 열을 잘 다루는 건축은 에너지를 아껴요.'},
+};
+const DECK_BASE=['quake','quake','seismic','seismic','ins','ins','unesco','tour','ticket','token','token','contest','inspect','donate','steel','green'];
+const TEAM_COLORS=['#e63946','#f77f00','#d4a00a','#2a9d8f','#3a6ea5','#8e44ad','#e84393','#8d6e63'];
+
+/* ---------------- 유틸 ---------------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeQ(o){const idx=shuffle([0,1,2,3]);return{text:o.q,choices:idx.map(i=>o.c[i]),ans:idx.indexOf(0),e:o.e}}
+const cityOf=i=>BOARD[i]&&BOARD[i].type==='city'?CITIES[BOARD[i].key]:null;
+const tierOf=i=>TIERS[cityOf(i).tier];
+const params=new URLSearchParams(location.search);
+const ROOM=params.get('room');
+const LOCAL=params.get('local')==='1';
+const AS=params.get('as')||''; // 테스트용: 같은 브라우저에서 여러 학생 흉내
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function setConn(s){const c=$('#conn');if(c)c.textContent=(LOCAL?'로컬 테스트 · ':'')+s}
+
+/* ---------------- 통신 ---------------- */
+let sbClient=null;
+function makeTransport(room,onMsg){
+  if(LOCAL){
+    const bc=new BroadcastChannel('marble-'+room);
+    bc.onmessage=e=>onMsg(e.data.type,e.data.payload);
+    setConn('연결됨');
+    return{send:(type,payload)=>bc.postMessage({type,payload}),close:()=>bc.close(),ready:Promise.resolve()};
+  }
+  if(!window.supabase){setConn('⚠️ 실시간 서버 라이브러리를 불러오지 못했어요');return{send(){},close(){},ready:Promise.resolve()}}
+  if(!sbClient)sbClient=window.supabase.createClient(SB_URL,SB_KEY);
+  const ch=sbClient.channel('marble-'+room,{config:{broadcast:{self:false}}});
+  ['state','action','hello'].forEach(ev=>ch.on('broadcast',{event:ev},m=>onMsg(ev,m.payload)));
+  const ready=new Promise(res=>ch.subscribe(st=>{setConn(st==='SUBSCRIBED'?'🟢 연결됨':'🟠 '+st);if(st==='SUBSCRIBED')res()}));
+  return{send:(type,payload)=>ch.send({type:'broadcast',event:type,payload}),close:()=>sbClient.removeChannel(ch),ready};
+}
+
+/* =========================================================
+   교사(호스트) — 게임 엔진
+   ========================================================= */
+let S=null,T=null,autoTimer=null,allqTimer=null,pubTimer=null;
+function newState(room){
+  return{room,phase:'lobby',settings:{teams:7,rounds:6},teams:[],players:{},own:{},round:1,turnTeam:0,stage:'roll',prompt:null,
+    fund:10,deck:[],log:[],allq:null,dice:[1,1],landed:null,paused:false,reflections:{},results:null,rolling:false};
+}
+function makeTeams(n){
+  const old=S.teams||[];
+  S.teams=Array.from({length:n},(_,i)=>({name:(i+1)+'팀',color:TEAM_COLORS[i],cash:START_CASH,pos:0,tokens:0,items:{quake:0,ins:0},skip:0,dex:[],members:[],order:[],rollIdx:0}));
+  Object.entries(S.players).forEach(([pid,p])=>{if(p.team>=n)p.team=p.team%n;S.teams[p.team].members.push(pid)});
+}
+function genRoom(){return String(1000+rnd(9000))}
+function save(){try{localStorage.setItem('marble-host',JSON.stringify(S))}catch(e){}}
+function log(msg){S.log.unshift(msg);if(S.log.length>80)S.log.length=80}
+function pubState(){
+  const p=JSON.parse(JSON.stringify(S));delete p.deck;delete p.log;p.log=S.log.slice(0,8);
+  if(p.prompt&&p.prompt.q&&!p.prompt.result)delete p.prompt.q.ans;
+  if(p.allq){p.allq.remain=Math.max(0,S.allq.deadline-Date.now());
+    if(!p.allq.revealed){delete p.allq.q.ans;p.allq.answered=Object.keys(S.allq.answers);delete p.allq.answers}}
+  return p;
+}
+function sync(){
+  save();renderHost();
+  if(pubTimer)return;
+  pubTimer=setTimeout(()=>{pubTimer=null;T&&T.send('state',pubState())},150);
+}
+const team=()=>S.teams[S.turnTeam];
+function roller(t=team()){return t.order.length?t.order[t.rollIdx%t.order.length]:null}
+const pname=pid=>pid&&S.players[pid]?S.players[pid].name:'선생님';
+const isRoller=pid=>pid==='T'||pid===roller();
+function valueOf(i){const o=S.own[i];if(!o)return 0;const t=tierOf(i);return t.price+t.build*o.level}
+function teamAssets(ti){let v=0;for(const k in S.own)if(S.own[k].team===ti)v+=valueOf(+k);return v}
+function monopoly(i){const side=cityOf(i).side;const o=S.own[i];return BOARD.every((b,j)=>b.type!=='city'||CITIES[b.key].side!==side||(S.own[j]&&S.own[j].team===o.team))}
+const isFever=()=>S.phase==='playing'&&S.round>S.settings.rounds-2;
+function tollOf(i){const o=S.own[i];let a=tierOf(i).toll[o.level];if(o.heritage)a*=2;if(monopoly(i))a*=2;if(isFever())a*=2;return a}
+function addDex(ti,key){const d=S.teams[ti].dex;if(!d.includes(key))d.push(key)}
+
+function hostConnect(room){
+  if(T)T.close();
+  T=makeTransport(room,(type,p)=>{
+    if(type==='hello')sync();
+    else if(type==='action')handleAction(p);
+  });
+}
+function startHost(){
+  const savedRaw=localStorage.getItem('marble-host');let saved=null;try{saved=JSON.parse(savedRaw)}catch(e){}
+  S=newState(genRoom());makeTeams(S.settings.teams);
+  S._canResume=!!(saved&&saved.phase==='playing')?saved.room:null;
+  hostConnect(S.room);sync();
+  window._saved=saved;
+}
+function resumeSaved(){
+  const saved=window._saved;if(!saved)return;
+  S=saved;delete S._canResume;S.rolling=false;
+  hostConnect(S.room);
+  if(S.allq&&!S.allq.revealed)S.allq.deadline=Date.now()+3000,allqTimer=setTimeout(closeAllQuiz,3000);
+  if(['moving','end'].includes(S.stage)){S.stage='end';schedNext(1500)}
+  else if(S.stage==='quiz'&&S.prompt&&S.prompt.result)setTimeout(afterQuiz,1500);
+  sync();
+}
+
+/* ---- 액션 처리 ---- */
+function handleAction(a){
+  if(!a||!a.type)return;
+  if(a.type==='join')return join(a.pid,a.name,a.team);
+  if(a.type==='reflect'){if(S.players[a.pid]){S.reflections[a.pid]={name:S.players[a.pid].name,team:S.players[a.pid].team,text:String(a.text).slice(0,300)};sync()}return}
+  if(S.phase!=='playing')return;
+  if(a.type==='allans')return allAnswer(a.pid,a.choice);
+  if(!isRoller(a.pid))return;
+  if(a.type==='roll')return doRoll();
+  if(a.type==='answer')return answer(a.choice);
+  if(a.type==='decide')return decide(a.opt,a.cell);
+  if(a.type==='token')return useToken(a.cell);
+}
+function join(pid,name,ti){
+  name=String(name||'').trim().slice(0,10)||'학생';ti=Math.max(0,Math.min(S.teams.length-1,+ti||0));
+  const prev=S.players[pid];
+  if(prev){const t=S.teams[prev.team];if(t){t.members=t.members.filter(x=>x!==pid);const k=t.order.indexOf(pid);if(k>=0&&prev.team!==ti){t.order.splice(k,1)}}}
+  S.players[pid]={name,team:ti};
+  const t=S.teams[ti];if(!t.members.includes(pid))t.members.push(pid);
+  if(S.phase==='playing'&&!t.order.includes(pid))t.order.push(pid);
+  sync();
+}
+function startGame(){
+  // 빈 팀 제거
+  const used=S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length>0);
+  if(used.length>=2&&used.length<S.teams.length){
+    const map={};used.forEach((oi,ni)=>map[oi]=ni);
+    S.teams=used.map((oi,ni)=>({...S.teams[oi],name:(ni+1)+'팀',color:TEAM_COLORS[ni]}));
+    Object.values(S.players).forEach(p=>p.team=map[p.team]);
+  }
+  S.teams.forEach(t=>{t.cash=START_CASH;t.pos=0;t.tokens=0;t.items={quake:0,ins:0};t.skip=0;t.dex=[];t.order=shuffle(t.members);t.rollIdx=0});
+  S.deck=shuffle(DECK_BASE);S.phase='playing';S.round=1;S.turnTeam=0;S.fund=10;S.own={};S.log=[];
+  log('🎉 게임 시작! 시작 자금 각 팀 '+START_CASH+'억');
+  startTurn();
+}
+function startTurn(){
+  const t=team();S.prompt=null;S.landed=null;S.rolling=false;
+  if(t.skip>0){t.skip--;S.stage='end';S.prompt={kind:'info',icon:'🚧',title:t.name+' 공사 중단 중',text:'안전점검 때문에 이번 차례는 쉬어요.'};log(`🚧 ${t.name} 이번 차례 쉼`);sync();schedNext(2500);return}
+  S.stage='roll';openAllQuiz();sync();
+}
+function schedNext(ms){clearTimeout(autoTimer);if(!S.paused)autoTimer=setTimeout(nextTurn,ms)}
+function endTurnSoon(ms=4000){S.stage='end';sync();schedNext(ms)}
+function nextTurn(){
+  clearTimeout(autoTimer);if(S.phase!=='playing')return;
+  closeAllQuiz();
+  team().rollIdx++;S.turnTeam++;
+  if(S.turnTeam>=S.teams.length){S.turnTeam=0;S.round++;if(S.round===S.settings.rounds-1&&S.round<=S.settings.rounds)log('🔥 피버 타임 시작! 통행료 2배')}
+  if(S.round>S.settings.rounds)return endGame();
+  startTurn();
+}
+function skipRoller(){const t=team();if(S.stage!=='roll'||!t.order.length)return;t.rollIdx++;log(`↪️ ${t.name} 주사위 담당 변경 → ${pname(roller())}`);sync()}
+
+/* ---- 주사위 & 이동 ---- */
+function doRoll(){
+  if(S.stage!=='roll'||S.rolling)return;
+  S.rolling=true;S.stage='moving';S.prompt=null;
+  const d1=1+rnd(6),d2=1+rnd(6);S.dice=[d1,d2];
+  sync();
+  setTimeout(()=>{S.rolling=false;log(`🎲 ${team().name} (${pname(roller())}) 주사위 ${d1}+${d2}=${d1+d2}`);moveSteps(d1+d2,()=>land(team().pos))},900);
+}
+function moveSteps(n,done){
+  const t=team();
+  const step=()=>{
+    if(n<=0){done();return}
+    t.pos=(t.pos+1)%24;n--;
+    if(t.pos===0){t.cash+=SALARY;t.tokens++;log(`🏁 ${t.name} 출발 통과: 월급 ${SALARY}억 + 공사권 1장`);toastHost(`${t.name} 월급 +${SALARY}억, 공사권 +1`)}
+    renderHost();setTimeout(step,230);
+  };
+  step();
+}
+function toastHost(m){if(!ROOM)toast(m)}
+function setPrompt(p){S.prompt=p}
+function land(i){
+  const t=team(),b=BOARD[i];S.landed=i;
+  if(b.type==='start'){setPrompt({kind:'info',icon:'🏁',title:'출발 칸 도착',text:'숨 고르기! 다음 바퀴를 준비하세요.'});return endTurnSoon(2500)}
+  if(b.type==='stop'){t.skip=1;setPrompt({kind:'info',icon:'🚧',title:'공사 중단! 안전점검',text:'다음 차례 한 번을 쉬어요. 공사 현장에서는 안전이 최우선!'});log(`🚧 ${t.name} 공사 중단 칸`);return endTurnSoon()}
+  if(b.type==='fund'){const f=S.fund;t.cash+=f;S.fund=0;setPrompt({kind:'info',icon:'🏛️',title:'문화유산 보존기금',text:`모여 있던 기금 ${f}억을 받았어요!`});log(`🏛️ ${t.name} 보존기금 ${f}억 획득`);return endTurnSoon()}
+  if(b.type==='travel'){S.stage='decide';setPrompt({kind:'travel'});return sync()}
+  if(b.type==='card')return drawCard();
+  return landCity(i);
+}
+function landCity(i){
+  const t=team(),o=S.own[i];
+  if(!o)return startQuiz(i,'buy','land');
+  if(o.team===S.turnTeam){
+    if(o.level<3){S.stage='decide';setPrompt({kind:'build',cell:i,from:'land'});return sync()}
+    setPrompt({kind:'info',icon:'⭐',title:'우리 팀 랜드마크',text:`${cityOf(i).name}에서 관광객들이 손을 흔들어요!`});return endTurnSoon(2500);
+  }
+  return payToll(i);
+}
+function startQuiz(i,purpose,from){
+  const c=cityOf(i);const qo=purpose==='lm'?c.lm:pick(c.qs);
+  S.stage='quiz';setPrompt({kind:'quiz',purpose,cell:i,from,q:makeQ(qo),result:null});sync();
+}
+function answer(choice){
+  const p=S.prompt;if(!p||p.kind!=='quiz'||p.result)return;
+  choice=+choice;const ok=choice===p.q.ans;p.result={ok,picked:choice};
+  const t=team(),c=cityOf(p.cell);
+  if(ok)addDex(S.turnTeam,BOARD[p.cell].key);
+  log(`${ok?'✅':'❌'} ${t.name} ${c.country} ${p.purpose==='lm'?'랜드마크':'매입'} 퀴즈 ${ok?'정답':'오답'}`);
+  sync();setTimeout(afterQuiz,4500);
+}
+function afterQuiz(){
+  const p=S.prompt;if(!p||p.kind!=='quiz'||!p.result||S.phase!=='playing')return;
+  const t=team(),i=p.cell,c=cityOf(i),tr=tierOf(i);
+  if(p.purpose==='buy'){
+    if(p.result.ok){S.stage='decide';setPrompt({kind:'buy',cell:i});return sync()}
+    setPrompt({kind:'info',icon:'😢',title:'아쉽게도 오답',text:`이번에는 ${c.country} 땅을 살 수 없어요.`});return endTurnSoon(2500);
+  }
+  // 랜드마크
+  const o=S.own[i];
+  if(p.result.ok&&o&&o.team===S.turnTeam&&t.cash>=tr.build){
+    t.cash-=tr.build;o.level=3;if(p.from==='token')t.tokens--;
+    log(`⭐ ${t.name} ${c.name} 랜드마크 완공!`);
+    setPrompt({kind:'landmark',cell:i});
+  }else{
+    setPrompt({kind:'info',icon:'🏗️',title:'랜드마크 완공 실패',text:'공사비는 그대로! 다음 기회에 다시 도전해요.'});
+  }
+  if(p.from==='token'){sync();setTimeout(()=>{if(S.phase==='playing'){S.stage='roll';S.prompt=null;sync()}},4000)}
+  else endTurnSoon(4500);
+}
+function decide(opt,cell){
+  const p=S.prompt;if(!p||S.stage!=='decide')return;
+  const t=team();
+  if(p.kind==='buy'){
+    const i=p.cell,tr=tierOf(i),c=cityOf(i);
+    if(opt==='buy'&&t.cash>=tr.price){t.cash-=tr.price;S.own[i]={team:S.turnTeam,level:0};log(`🚩 ${t.name} ${c.country} 땅 매입 (${tr.price}억)`)}
+    else if(opt==='buybuild'&&t.cash>=tr.price+tr.build){t.cash-=tr.price+tr.build;S.own[i]={team:S.turnTeam,level:1};log(`🧱 ${t.name} ${c.country} 매입+기초공사 (${tr.price+tr.build}억)`)}
+    else if(opt!=='pass')return;
+    setPrompt({kind:'info',icon:opt==='pass'?'👋':'🚩',title:opt==='pass'?'이번엔 패스':`${c.country} 땅 획득!`,text:opt==='pass'?'다음 기회를 노려요.':`${c.name} 건설 부지를 확보했어요.`});
+    return endTurnSoon(2500);
+  }
+  if(p.kind==='build'){
+    const i=p.cell,o=S.own[i],tr=tierOf(i),c=cityOf(i);
+    if(opt==='up'&&o&&o.team===S.turnTeam&&o.level<3&&t.cash>=tr.build){
+      if(o.level===2)return startQuiz(i,'lm',p.from);
+      t.cash-=tr.build;o.level++;log(`${LV_ICON[o.level]} ${t.name} ${c.country} ${LEVELS[o.level]} (${tr.build}억)`);
+      setPrompt({kind:'info',icon:LV_ICON[o.level],title:`${LEVELS[o.level]} 완료!`,text:`${c.name} 공사가 한 단계 올라갔어요.`});
+      return endTurnSoon(2500);
+    }
+    if(opt==='pass'){setPrompt({kind:'info',icon:'👋',title:'공사는 다음에',text:'돈을 아껴 두기로 했어요.'});return endTurnSoon(2000)}
+    return;
+  }
+  if(p.kind==='takeover'){
+    const i=p.cell,o=S.own[i],c=cityOf(i);
+    if(opt==='take'&&o&&o.level<3&&t.cash>=p.price){
+      const prevOwner=S.teams[o.team];t.cash-=p.price;prevOwner.cash+=p.price;o.team=S.turnTeam;
+      log(`🤝 ${t.name}이(가) ${prevOwner.name}의 ${c.country} 인수 (${p.price}억)`);
+      setPrompt({kind:'info',icon:'🤝',title:'인수 성공!',text:`${c.country} 땅과 건물이 이제 ${t.name} 것이에요.`});return endTurnSoon(3000);
+    }
+    if(opt==='pass'){setPrompt({kind:'info',icon:'👋',title:'인수는 패스',text:''});return endTurnSoon(1500)}
+    return;
+  }
+  if(p.kind==='travel'){
+    cell=+cell;if(!(cell>=0&&cell<24)||cell===18)return;
+    const t2=team();const steps=(cell-t2.pos+24)%24;S.stage='moving';S.prompt=null;
+    log(`✈️ ${t2.name} 세계여행 → ${BOARD[cell].type==='city'?cityOf(cell).country:'특수칸'}`);sync();
+    moveSteps(steps,()=>land(cell));
+  }
+}
+function useToken(cell){
+  cell=+cell;const t=team(),o=S.own[cell];
+  if(S.stage!=='roll'||t.tokens<1||!o||o.team!==S.turnTeam||o.level>=3)return;
+  const tr=tierOf(cell),c=cityOf(cell);if(t.cash<tr.build)return;
+  if(o.level===2)return startQuiz(cell,'lm','token');
+  t.cash-=tr.build;o.level++;t.tokens--;log(`🏗️ ${t.name} 공사권 사용: ${c.country} ${LEVELS[o.level]}`);sync();
+}
+function sellUntil(t,ti,amt){
+  while(t.cash<amt){
+    const mine=Object.keys(S.own).map(Number).filter(k=>S.own[k].team===ti).sort((a,b)=>valueOf(a)-valueOf(b));
+    if(!mine.length)break;const k=mine[0];const v=Math.floor(valueOf(k)/2);t.cash+=v;delete S.own[k];
+    log(`📉 ${t.name} 자금 부족! ${cityOf(k).country} 매각 (+${v}억)`);
+  }
+}
+function pay(ti,amt,to){
+  const t=S.teams[ti];sellUntil(t,ti,amt);const paid=Math.min(t.cash,amt);t.cash-=paid;
+  if(to==='fund')S.fund+=paid;else if(to!=null)S.teams[to].cash+=paid;
+  if(paid<amt)log(`🙏 ${t.name} 남은 ${amt-paid}억은 면제`);
+  return paid;
+}
+function payToll(i){
+  const t=team(),o=S.own[i],owner=S.teams[o.team],c=cityOf(i);let txt;
+  const amt=tollOf(i);
+  if(t.items.ins>0){t.items.ins--;txt=`건축 보험으로 통행료 ${amt}억 면제!`;log(`📄 ${t.name} 보험 사용, ${c.country} 통행료 면제`)}
+  else{const paid=pay(S.turnTeam,amt,o.team);txt=`${owner.name}에게 통행료 ${paid}억을 냈어요.`;log(`💸 ${t.name} → ${owner.name} 통행료 ${paid}억 (${c.country})`)}
+  if(o.level<3&&S.own[i]){const price=Math.round(valueOf(i)*1.5);
+    if(t.cash>=price){S.stage='decide';setPrompt({kind:'takeover',cell:i,price,text:txt});return sync()}}
+  setPrompt({kind:'toll',cell:i,text:txt});endTurnSoon();
+}
+function drawCard(){
+  if(!S.deck.length)S.deck=shuffle(DECK_BASE);
+  const id=S.deck.pop(),t=team(),ti=S.turnTeam;let extra='';
+  const mine=()=>Object.keys(S.own).map(Number).filter(k=>S.own[k].team===ti);
+  switch(id){
+    case 'quake':{const msgs=[];S.teams.forEach((tt,k)=>{const cs=Object.keys(S.own).map(Number).filter(x=>S.own[x].team===k&&S.own[x].level>=1).sort((a,b)=>S.own[b].level-S.own[a].level);
+      if(!cs.length)return;if(tt.items.quake>0){tt.items.quake--;msgs.push(`${tt.name} 🛡️방어`)}else{S.own[cs[0]].level--;msgs.push(`${tt.name} ${cityOf(cs[0]).country}↓`)}});
+      extra=msgs.length?msgs.join(' · '):'다행히 무너질 건물이 없어요.';break}
+    case 'seismic':t.items.quake++;break;
+    case 'ins':t.items.ins++;break;
+    case 'unesco':{const cs=mine().sort((a,b)=>S.own[b].level-S.own[a].level);const c=cs.find(k=>!S.own[k].heritage);
+      if(c!=null){S.own[c].heritage=true;extra=`${cityOf(c).name} 세계유산 지정! 🌐`}else{t.cash+=10;extra='지정할 도시가 없어 대신 10억을 받아요.'}break}
+    case 'tour':t.cash+=20;break;
+    case 'token':t.tokens++;break;
+    case 'contest':t.cash+=15;break;
+    case 'inspect':t.pos=6;t.skip=1;break;
+    case 'donate':{const p=pay(ti,10,'fund');extra=`기금에 ${p}억 적립`;break}
+    case 'steel':{const lv=mine().reduce((s,k)=>s+S.own[k].level,0);const p=lv?pay(ti,lv*3,'fund'):0;extra=lv?`건물 단계 합 ${lv} → ${p}억 지불`:'건물이 없어 낼 돈이 없어요!';break}
+    case 'green':{const n=mine().length;t.cash+=n*4;extra=`도시 ${n}곳 × 4억 = ${n*4}억`;break}
+  }
+  log(`${CARDS[id].icon} ${t.name} 건축 카드: ${CARDS[id].title}${extra?' ('+extra+')':''}`);
+  setPrompt({kind:'card',card:id,extra});
+  if(id==='ticket'){S.stage='card';sync();setTimeout(()=>{if(S.prompt&&S.prompt.card==='ticket'){S.stage='decide';setPrompt({kind:'travel'});sync()}},2500);return}
+  endTurnSoon(5000);
+}
+
+/* ---- 모두의 퀴즈 ---- */
+function openAllQuiz(){
+  clearTimeout(allqTimer);
+  const key=pick(Object.keys(CITIES));const qo=pick(CITIES[key].qs);
+  S.allq={id:Date.now(),city:key,q:makeQ(qo),deadline:Date.now()+ALLQ_SEC*1000,answers:{},revealed:false,active:S.turnTeam};
+  allqTimer=setTimeout(()=>{closeAllQuiz();sync()},ALLQ_SEC*1000);
+}
+function allAnswer(pid,choice){
+  const a=S.allq,p=S.players[pid];if(!a||a.revealed||!p||p.team===a.active||pid in a.answers)return;
+  a.answers[pid]=+choice;sync();
+}
+function closeAllQuiz(){
+  const a=S.allq;if(!a||a.revealed)return;clearTimeout(allqTimer);a.revealed=true;
+  let n=0;const m=Object.keys(a.answers).length;
+  for(const pid in a.answers){if(a.answers[pid]===a.q.ans&&S.players[pid]){n++;const ti=S.players[pid].team;if(S.teams[ti]){S.teams[ti].cash+=1;addDex(ti,a.city)}}}
+  a.summary=`정답 ${n}명 / 응답 ${m}명`;
+  if(m)log(`📱 모두의 퀴즈(${CITIES[a.city].country}): ${a.summary}, 정답자 1명당 팀에 1억`);
+}
+
+/* ---- 종료 ---- */
+function computeResults(){
+  return S.teams.map((t,i)=>{const prop=teamAssets(i);const dexB=t.dex.length*3;return{i,name:t.name,color:t.color,cash:t.cash,prop,dex:t.dex.length,dexB,total:t.cash+prop+dexB,landmarks:Object.values(S.own).filter(o=>o.team===i&&o.level===3).length}}).sort((a,b)=>b.total-a.total);
+}
+function endGame(){
+  clearTimeout(autoTimer);closeAllQuiz();S.phase='ended';S.stage='end';S.prompt=null;S.results=computeResults();log('🏁 게임 종료!');sync();
+}
+function downloadCSV(){
+  const rows=[['팀','이름','성찰']].concat(Object.values(S.reflections).map(r=>[S.teams[r.team]?S.teams[r.team].name:'',r.name,r.text]));
+  const csv='﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`건축마블_성찰_${S.room}.csv`;a.click();
+}
+
+/* ---------------- 교사 화면 렌더 ---------------- */
+function studentURL(){return location.origin+location.pathname+'?room='+S.room+(LOCAL?'&local=1':'')}
+function qrImg(text,cell=6){
+  try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(cell,2)}catch(e){return ''}
+}
+function renderHost(){
+  const app=$('#app');
+  if(S.phase==='lobby')app.innerHTML=hostLobby();
+  else if(S.phase==='playing')app.innerHTML=hostGame();
+  else app.innerHTML=hostResults();
+}
+function hostLobby(){
+  const url=studentURL(),img=qrImg(url,7);
+  const nPlayers=Object.keys(S.players).length;
+  return `<div class="lobby">
+    <div class="title">🏛️ 세계 건축 마블<small>세계 여러 나라의 땅을 사고, 그 나라의 대표 건축물을 완공하세요!</small></div>
+    <div class="lobby-grid">
+      <div class="panel">
+        <div style="text-align:center;font-weight:800">방 번호</div>
+        <div class="code">${S.room}</div>
+        <div class="qr">${img?`<img src="${img}" alt="QR">`:'<div class="wait">QR을 불러오지 못했어요. 아래 주소로 접속하세요.</div>'}</div>
+        <div class="url">${esc(url)}</div>
+        <div class="lbl">팀 수</div>
+        <select onchange="S.settings.teams=+this.value;makeTeams(S.settings.teams);sync()">${[4,5,6,7,8].map(n=>`<option ${n===S.settings.teams?'selected':''}>${n}</option>`).join('')}</select>
+        <div class="lbl">라운드 수 (팀당 턴 수)</div>
+        <select onchange="S.settings.rounds=+this.value;sync()">${[4,5,6,7,8,10].map(n=>`<option ${n===S.settings.rounds?'selected':''}>${n}</option>`).join('')}</select>
+        <div style="font-size:13px;color:var(--muted);margin-top:6px">7팀 × 6라운드 ≈ 30분. 마지막 2라운드는 피버 타임(통행료 2배).</div>
+        ${S._canResume?`<div class="lbl">저장된 게임</div><button class="btn alt" onclick="resumeSaved()">↩️ 방 ${S._canResume} 이어하기</button>`:''}
+      </div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><h2>참가자 ${nPlayers}명</h2>
+          <button class="btn gold" style="font-size:20px;padding:14px 26px" onclick="startGame()" ${nPlayers<1?'disabled':''}>▶ 게임 시작</button></div>
+        <div style="font-size:14px;color:var(--muted);margin-top:4px">학생들은 QR로 접속해 이름을 쓰고 팀을 고릅니다. 아무도 없는 팀은 시작할 때 자동으로 빠져요.</div>
+        <div class="teams-lobby">${S.teams.map(t=>`<div class="tl" style="background:${t.color}"><h4>${t.name} (${t.members.length})</h4>${t.members.map(p=>`<div>${esc(pname(p))}</div>`).join('')}</div>`).join('')}</div>
+        <div class="panel" style="margin-top:14px;background:#fff">
+          <b>게임 규칙 한눈에</b>
+          <div style="font-size:14px;line-height:1.7;margin-top:4px">
+          🎲 팀 순서대로 주사위 담당이 돌아가며 굴려요.<br>
+          🚩 빈 나라에 도착하면 건축 퀴즈를 맞혀야 땅을 살 수 있어요.<br>
+          🧱→🏗️→⭐ 내 땅에 다시 오거나 출발 칸에서 받은 공사권으로 공사를 올려요. 랜드마크는 퀴즈를 한 번 더!<br>
+          💸 남의 땅에 가면 통행료, 랜드마크가 아니면 1.5배 값에 인수할 수 있어요.<br>
+          📱 우리 팀 차례가 아닐 때는 폰에 뜨는 '모두의 퀴즈'를 풀면 팀에 1억!<br>
+          🏆 최종 점수 = 현금 + 부동산 가치 + 건축 도감(1개당 3억)</div>
+        </div>
+      </div>
+    </div></div>`;
+}
+function cellPos(i){
+  if(i<=6)return[7,7-i];if(i<=12)return[7-(i-6),1];if(i<=18)return[1,1+(i-12)];return[1+(i-18),7];
+}
+function cellHTML(i){
+  const b=BOARD[i],[r,c]=cellPos(i);const pos=`grid-row:${r};grid-column:${c}`;
+  const pawns=S.teams.map((t,k)=>t.pos===i?`<div class="pawn" style="background:${t.color}">${k+1}</div>`:'').join('');
+  const landed=S.landed===i?' landed':'';
+  if(b.type==='city'){
+    const ct=CITIES[b.key],o=S.own[i],tr=TIERS[ct.tier];
+    const own=o?` owned" style="${pos};--tc:${S.teams[o.team].color};background:color-mix(in srgb, ${S.teams[o.team].color} 16%, white)`:`" style="${pos}`;
+    return `<div class="cell${landed}${own}">
+      <div class="band" style="background:${SIDES[ct.side].color}">${tr.price}억</div>
+      <div class="pawns">${pawns}</div>
+      <div class="flag">${ct.flag}</div><div class="cn">${ct.country}</div><div class="bn">${ct.name}</div>
+      ${o?`<div class="lv">${LV_ICON[o.level]}${o.level===3?'':''}</div>`:''}${o&&o.heritage?'<div class="her">🌐</div>':''}</div>`;
+  }
+  if(b.type==='card')return `<div class="cell cardcell${landed}" style="${pos}"><div class="pawns">${pawns}</div><div class="cicon">🎴</div><div class="cn">건축 카드</div></div>`;
+  const cn=CORNER[b.type];
+  return `<div class="cell corner${landed}" style="${pos}"><div class="pawns">${pawns}</div><div class="cicon">${cn.icon}</div><div class="cn">${cn.name}</div><div class="bn">${cn.sub}${b.type==='fund'?`<br><b style="color:var(--ink)">${S.fund}억</b>`:''}</div></div>`;
+}
+function cityCard(i){const c=cityOf(i);return `<div class="cityinfo"><div class="e">${c.emoji}</div><div><h3>${c.flag} ${c.country} · ${c.name}</h3><p>🗓️ ${c.year} · 🧱 ${c.material}</p><p>💡 ${c.point}</p></div></div>`}
+function hostStage(){
+  const p=S.prompt,t=team();
+  if(S.stage==='roll'&&!p){
+    const r=roller();const tok=t.tokens>0?`<div class="stext">🏗️ 공사권 ${t.tokens}장 보유 — 주사위 전에 폰에서 사용할 수 있어요</div>`:'';
+    return `<div class="bigicon">🎲</div><div class="stitle" style="color:${t.color}">${t.name} 차례</div><div class="stext">주사위 담당: <b>${esc(pname(r))}</b> ${r?'(폰에서 굴려요)':''}</div>${tok}`;
+  }
+  if(S.stage==='moving'&&!p)return `<div class="bigicon">🚶</div><div class="stitle">이동 중...</div>`;
+  if(!p)return '';
+  if(p.kind==='info')return `<div class="bigicon">${p.icon}</div><div class="stitle">${esc(p.title)}</div><div class="stext">${esc(p.text)}</div>${S.landed!=null&&cityOf(S.landed)?cityCard(S.landed):''}`;
+  if(p.kind==='quiz'){
+    const lab=p.purpose==='lm'?'⭐ 랜드마크 완공 퀴즈':'🚩 매입 퀴즈';
+    const ch=p.q.choices.map((x,k)=>{let cls='';if(p.result){if(k===p.q.ans)cls='right';else if(k===p.result.picked)cls='wrong'}
+      return `<button class="choice ${cls}" ${p.result?'disabled':''} onclick="handleAction({type:'answer',pid:'T',choice:${k}})"><b>${k+1}</b>${esc(x)}</button>`}).join('');
+    return `<div class="stext" style="color:${t.color};font-weight:900">${t.name} · ${lab} · ${cityOf(p.cell).flag} ${cityOf(p.cell).country}</div>
+      <div class="quizq">${esc(p.q.text)}</div><div class="choices">${ch}</div>
+      ${p.result?`<div class="stitle" style="color:${p.result.ok?'var(--ok)':'var(--bad)'}">${p.result.ok?'정답! 🎉':'오답 😢'}</div><div class="learn">💡 ${esc(p.q.e)}</div>`:`<div class="stext">담당 ${esc(pname(roller()))} 학생이 팀과 상의해 폰으로 제출해요</div>`}`;
+  }
+  if(p.kind==='buy'){const tr=tierOf(p.cell);
+    return `${cityCard(p.cell)}<div class="stitle">땅을 살까요?</div><div class="opts">
+      <button class="btn" onclick="handleAction({type:'decide',pid:'T',opt:'buy'})" ${t.cash<tr.price?'disabled':''}>🚩 땅만 매입 ${tr.price}억</button>
+      <button class="btn gold" onclick="handleAction({type:'decide',pid:'T',opt:'buybuild'})" ${t.cash<tr.price+tr.build?'disabled':''}>🧱 매입+기초공사 ${tr.price+tr.build}억</button>
+      <button class="btn alt" onclick="handleAction({type:'decide',pid:'T',opt:'pass'})">패스</button></div><div class="stext">보유 ${t.cash}억 · 담당 학생 폰에서도 선택 가능</div>`}
+  if(p.kind==='build'){const o=S.own[p.cell],tr=tierOf(p.cell);
+    return `${cityCard(p.cell)}<div class="stitle">우리 땅! 공사할까요? (현재 ${LEVELS[o.level]})</div><div class="opts">
+      <button class="btn gold" onclick="handleAction({type:'decide',pid:'T',opt:'up'})" ${t.cash<tr.build?'disabled':''}>${LV_ICON[o.level+1]} ${LEVELS[o.level+1]} ${tr.build}억${o.level===2?' (퀴즈)':''}</button>
+      <button class="btn alt" onclick="handleAction({type:'decide',pid:'T',opt:'pass'})">다음에</button></div>`}
+  if(p.kind==='takeover'){const o=S.own[p.cell];
+    return `${cityCard(p.cell)}<div class="stitle">💸 ${esc(p.text)}</div><div class="stext">${S.teams[o.team].name}의 땅을 ${p.price}억에 인수할까요?</div><div class="opts">
+      <button class="btn gold" onclick="handleAction({type:'decide',pid:'T',opt:'take'})">🤝 인수 ${p.price}억</button>
+      <button class="btn alt" onclick="handleAction({type:'decide',pid:'T',opt:'pass'})">패스</button></div>`}
+  if(p.kind==='toll')return `<div class="bigicon">💸</div><div class="stitle">${esc(p.text)}</div>${cityCard(p.cell)}`;
+  if(p.kind==='landmark'){const c=cityOf(p.cell);return `<div class="bigicon">${c.emoji}</div><div class="stitle" style="color:var(--gold)">⭐ ${c.name} 랜드마크 완공! ⭐</div>${cityCard(p.cell)}<div class="stext">이제 다른 팀은 인수할 수 없어요. 통행료 최대!</div>`}
+  if(p.kind==='card'){const cd=CARDS[p.card];return `<div class="stext">🎴 건축 카드</div><div class="bigicon">${cd.icon}</div><div class="stitle">${cd.title}</div><div class="stext">${cd.text}</div>${p.extra?`<div class="stext"><b>${esc(p.extra)}</b></div>`:''}${cd.learn?`<div class="learn">💡 ${cd.learn}</div>`:''}`}
+  if(p.kind==='travel')return `<div class="stitle">✈️ 세계여행! 어디로 갈까요?</div><div class="stext">담당 학생 폰에서 고르거나 아래에서 선택</div><div class="travelgrid">${BOARD.map((b,i)=>i===18?'':`<button onclick="handleAction({type:'decide',pid:'T',cell:${i}})">${b.type==='city'?CITIES[b.key].flag+' '+CITIES[b.key].country:(b.type==='card'?'🎴 카드':CORNER[b.type].icon+' '+CORNER[b.type].name)}</button>`).join('')}</div>`;
+  return '';
+}
+function hostGame(){
+  const t=team();const ranks=computeResults();const rankOf={};ranks.forEach((r,k)=>rankOf[r.i]=k+1);
+  const a=S.allq;
+  const allqLine=a?(a.revealed?`📱 모두의 퀴즈: ${a.summary||''}`:`📱 모두의 퀴즈 진행 중 · 응답 ${Object.keys(a.answers).length}명`):'';
+  const dieCls=S.rolling?' roll':'';
+  return `<div class="game">
+   <div class="board">${BOARD.map((_,i)=>cellHTML(i)).join('')}
+    <div class="center">
+      <div class="ctop"><span>🗓️ ${S.round} / ${S.settings.rounds} 라운드</span>${isFever()?'<span class="fever">🔥 피버 타임 · 통행료 2배</span>':''}<span>🏛️ 기금 ${S.fund}억</span></div>
+      <div class="turnline"><span class="chip" style="background:${t.color}">${t.name}</span><span style="font-size:.7em;color:var(--muted)">💰${t.cash}억 · 🏗️${t.tokens} · 🛡️${t.items.quake} · 📄${t.items.ins}</span>
+        <span style="flex:1"></span><div class="dice"><div class="die${dieCls}">${S.rolling?'?':S.dice[0]}</div><div class="die${dieCls}">${S.rolling?'?':S.dice[1]}</div></div></div>
+      <div class="stage">${hostStage()}</div>
+      <div class="cbottom"><span>${allqLine}</span><span>${S.stage==='end'?(S.paused?'⏸ 일시정지됨':'⏩ 잠시 후 다음 팀'):''}</span></div>
+    </div>
+   </div>
+   <div class="side">
+    <div class="sidehead"><div class="rc">방 <span>${S.room}</span></div><div class="miniqr">${(()=>{const im=qrImg(studentURL(),3);return im?`<img src="${im}">`:''})()}</div></div>
+    <div class="tcards">${S.teams.map((tm,k)=>{const cities=Object.keys(S.own).filter(x=>S.own[x].team===k).length;const r=roller(tm);
+      return `<div class="tc ${k===S.turnTeam?'active':''}"><div class="rank">${rankOf[k]}</div>
+        <div><div class="nm"><span class="dot" style="background:${tm.color}"></span>${tm.name}${tm.skip?' 🚧':''}</div>
+        <div class="meta">🏙️${cities} · 📖${tm.dex.length} · 🏗️${tm.tokens}${tm.items.quake?' · 🛡️'+tm.items.quake:''}${tm.items.ins?' · 📄'+tm.items.ins:''} · 🎲${esc(pname(r))}</div></div>
+        <div class="cash">${tm.cash}억<small>자산 ${tm.cash+teamAssets(k)}억</small></div></div>`}).join('')}</div>
+    <div class="controls">
+      ${S.stage==='roll'?`<button class="btn sm" onclick="handleAction({type:'roll',pid:'T'})">🎲 대신 굴리기</button><button class="btn sm alt" onclick="skipRoller()">↪️ 다음 팀원</button>`:''}
+      ${S.stage==='end'?`<button class="btn sm gold" onclick="nextTurn()">다음 턴 ▶</button>`:''}
+      <button class="btn sm alt" onclick="S.paused=!S.paused;if(!S.paused&&S.stage==='end')schedNext(1200);else clearTimeout(autoTimer);sync()">${S.paused?'▶ 자동 진행':'⏸ 일시정지'}</button>
+      <button class="btn sm alt" onclick="if(confirm('지금 게임을 끝내고 결과를 볼까요?'))endGame()">🏁 종료</button>
+    </div>
+    <div class="log">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div>
+   </div></div>`;
+}
+function hostResults(){
+  const R=S.results||computeResults();const top=R.slice(0,3);const order=[1,0,2].filter(k=>top[k]);const h=[220,170,140];
+  const refl=Object.values(S.reflections);
+  const dexKing=R.slice().sort((a,b)=>b.dex-a.dex)[0];
+  return `<div class="results"><div class="title" style="text-align:center">🏆 세계 건축 마블 결과</div>
+   <div class="podium">${order.map(k=>`<div class="pod" style="background:${top[k].color};height:${h[k]}px"><div style="font-size:34px">${['🥇','🥈','🥉'][k]}</div><div class="pn">${top[k].name}</div><div class="pt">${top[k].total}억</div></div>`).join('')}</div>
+   <div style="text-align:center;font-weight:800;margin-bottom:12px">📖 건축 도감왕: ${dexKing?`${dexKing.name} (${dexKing.dex}/16)`:''}</div>
+   <table class="rt"><tr><th>순위</th><th>팀</th><th>현금</th><th>부동산</th><th>랜드마크</th><th>도감</th><th>도감 보너스</th><th>최종</th></tr>
+   ${R.map((r,k)=>`<tr><td>${k+1}</td><td><span class="dot" style="background:${r.color}"></span> ${r.name}</td><td>${r.cash}억</td><td>${r.prop}억</td><td>${r.landmarks}</td><td>${r.dex}</td><td>${r.dexB}억</td><td><b>${r.total}억</b></td></tr>`).join('')}</table>
+   <div class="refl"><div class="row" style="justify-content:space-between"><h2>✍️ 학생 성찰 (${refl.length}명)</h2><div class="row">
+     <button class="btn sm alt" onclick="downloadCSV()">CSV 내려받기</button>
+     <button class="btn sm" onclick="if(confirm('새 게임을 만들까요? 현재 결과는 사라져요.')){localStorage.removeItem('marble-host');location.reload()}">새 게임</button></div></div>
+     <div style="color:var(--muted);font-size:14px">학생 폰에 "가장 인상 깊은 건축물과 그렇게 지어진 이유"를 쓰는 칸이 열려 있어요.</div>
+     ${refl.map(r=>`<div><b>${esc(S.teams[r.team]?S.teams[r.team].name:'')} ${esc(r.name)}</b> — ${esc(r.text)}</div>`).join('')}</div></div>`;
+}
+
+/* =========================================================
+   학생 화면
+   ========================================================= */
+let ST=null,me=null,stT=null,helloTimer=null,allqDeadline=0,lastAllqId=null,timerInt=null;
+function startStudent(){
+  try{me=JSON.parse(localStorage.getItem('marble-me-'+ROOM+AS))}catch(e){}
+  if(!me){me={pid:'p'+Math.random().toString(36).slice(2,10),name:''};saveMe()}
+  stT=makeTransport(ROOM,(type,p)=>{if(type==='state'){ST=p;clearInterval(helloTimer);onState()}});
+  renderStudent();
+  stT.ready.then(()=>{stT.send('hello',{pid:me.pid});helloTimer=setInterval(()=>{if(!ST)stT.send('hello',{pid:me.pid})},3000)});
+  timerInt=setInterval(tickTimer,500);
+}
+function saveMe(){localStorage.setItem('marble-me-'+ROOM+AS,JSON.stringify(me))}
+function act(o){stT.send('action',{...o,pid:me.pid})}
+function onState(){
+  if(ST.allq&&ST.allq.id!==lastAllqId){lastAllqId=ST.allq.id;allqDeadline=Date.now()+ST.allq.remain}
+  renderStudent();
+}
+function tickTimer(){const el=$('#tbar');if(el){const r=Math.max(0,allqDeadline-Date.now());el.style.width=(r/(ALLQ_SEC*1000)*100)+'%';const s=$('#tsec');if(s)s.textContent=Math.ceil(r/1000)+'초'}}
+let myAllPick={},lastStudentHTML='';
+function renderStudent(){
+  // 입력 중인 값 보존
+  const ae=document.activeElement;const keep={};document.querySelectorAll('#app input,#app textarea').forEach(el=>keep[el.id]=el.value);
+  const focusId=ae&&ae.id;
+  const html=studentView();
+  if(html===lastStudentHTML){tickTimer();return}   // 바뀐 게 없으면 다시 그리지 않음(터치 씹힘 방지)
+  lastStudentHTML=html;
+  $('#app').innerHTML=html;
+  Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});
+  if(focusId){const el=document.getElementById(focusId);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.focus();const v=el.value;try{el.setSelectionRange(v.length,v.length)}catch(e){}}}
+  tickTimer();
+}
+function studentView(){
+  if(!ST)return `<div class="st"><div class="box" style="text-align:center"><div style="font-size:50px">🏛️</div><h2>세계 건축 마블</h2><div class="wait">방 ${esc(ROOM)}에 연결하는 중이에요...<br>선생님 화면이 켜져 있는지 확인해 주세요.</div></div></div>`;
+  const p=ST.players[me.pid];
+  if(!p||ST.phase==='lobby'&&!p)return joinView();
+  if(ST.phase==='lobby')return `<div class="st">${stBar(p)}<div class="box" style="text-align:center"><div style="font-size:46px">⏳</div><h2>곧 시작해요!</h2>
+    <div class="wait">우리 팀: ${ST.teams[p.team].members.map(x=>esc(ST.players[x]?.name)).join(', ')}</div>
+    <button class="btn alt sm" onclick="window._rejoin=1;renderStudent()">팀/이름 바꾸기</button></div>${window._rejoin?joinView(true):''}</div>`;
+  if(ST.phase==='ended')return endView(p);
+  return playView(p);
+}
+function joinView(inner){
+  const html=`<div class="box"><h2>👋 이름을 쓰고 팀을 골라요</h2>
+    <input id="nm" class="name-in" maxlength="10" placeholder="이름" value="${esc(me.name)}">
+    <div class="tbtns">${ST.teams.map((t,i)=>`<button style="background:${t.color}" onclick="doJoin(${i})">${t.name}<br><small style="font-weight:600;font-size:13px">${t.members.length}명</small></button>`).join('')}</div></div>`;
+  return inner?html:`<div class="st"><div class="box" style="text-align:center"><div style="font-size:46px">🏛️</div><h2>세계 건축 마블</h2><div class="wait">방 ${esc(ST.room)}</div></div>${html}</div>`;
+}
+function doJoin(i){const n=($('#nm')?.value||'').trim();if(!n){toast('이름을 먼저 써 주세요');return}me.name=n;saveMe();window._rejoin=0;act({type:'join',name:n,team:i});toast('참가 완료!')}
+function stBar(p){const t=ST.teams[p.team];return `<div class="stbar" style="background:${t.color}"><div><div class="big">${t.name}</div><div style="font-size:13px;opacity:.9">${esc(p.name)}</div></div>
+  ${ST.phase!=='lobby'?`<div class="money">${t.cash}억<small>🏗️공사권 ${t.tokens} · 🛡️${t.items.quake} · 📄${t.items.ins}</small></div>`:''}</div>`}
+function myCities(ti){
+  const list=Object.keys(ST.own).map(Number).filter(k=>ST.own[k].team===ti);
+  return list.length?`<div class="mycities">${list.map(k=>`<span>${cityOf(k).flag} ${cityOf(k).country} ${LV_ICON[ST.own[k].level]}${ST.own[k].heritage?'🌐':''}</span>`).join('')}</div>`:'<div class="wait" style="padding:2px">아직 없어요</div>';
+}
+function playView(p){
+  const ti=p.team,t=ST.teams[ti],active=ST.turnTeam===ti,at=ST.teams[ST.turnTeam];
+  const rol=at.order.length?at.order[at.rollIdx%at.order.length]:null,amR=rol===me.pid;
+  let main='';
+  if(active)main=activeView(t,amR,rol);
+  else{
+    main=allqView(p);
+    main+=`<div class="box"><h2><span class="dot" style="background:${at.color}"></span> 지금은 ${at.name} 차례</h2><div style="font-size:14px">${stageSummary()}</div></div>`;
+  }
+  const fever=ST.round>ST.settings.rounds-2?' · 🔥피버':'';
+  return `<div class="st">${stBar(p)}
+   <div style="text-align:center;font-size:13px;color:var(--muted);margin-top:6px">${ST.round}/${ST.settings.rounds} 라운드${fever}</div>
+   ${main}
+   <div class="box"><h2>🏙️ 우리 팀 도시</h2>${myCities(ti)}<div style="font-size:13px;color:var(--muted);margin-top:8px">📖 건축 도감 ${t.dex.length}/16 ${t.dex.map(k=>CITIES[k].flag).join('')}</div></div>
+   <div class="box"><h2>📰 소식</h2><div style="font-size:13px;line-height:1.6">${ST.log.slice(0,5).map(esc).join('<br>')}</div></div></div>`;
+}
+function stageSummary(){
+  const p=ST.prompt;if(!p)return ST.stage==='roll'?'🎲 주사위를 굴리려는 중...':(ST.stage==='moving'?'🚶 이동 중...':'');
+  if(p.kind==='quiz')return `${cityOf(p.cell).flag} ${cityOf(p.cell).country} 퀴즈 푸는 중`;
+  if(p.kind==='card')return `🎴 ${CARDS[p.card].title}`;
+  if(p.kind==='info')return `${p.icon} ${esc(p.title)}`;
+  if(p.kind==='landmark')return `⭐ ${cityOf(p.cell).name} 랜드마크 완공!`;
+  return '고민하는 중...';
+}
+function allqView(p){
+  const a=ST.allq;if(!a||a.active===p.team)return '';
+  const c=CITIES[a.city];
+  if(a.revealed){
+    const mine=myAllPick[a.id];const ok=mine===a.q.ans;
+    return `<div class="box"><h2>📱 모두의 퀴즈 결과</h2><div class="result-banner" style="color:${mine==null?'var(--muted)':ok?'var(--ok)':'var(--bad)'}">${mine==null?'응답하지 못했어요':ok?'정답! 팀에 +1억 🎉':'아쉬워요 😢'}</div>
+      <div style="font-weight:800">정답: ${esc(a.q.choices[a.q.ans])}</div><div class="exp">💡 ${esc(a.q.e)}</div></div>`;
+  }
+  const answered=a.answered&&a.answered.includes(me.pid);
+  const mine=myAllPick[a.id];
+  return `<div class="box"><h2>📱 모두의 퀴즈 · ${c.flag} ${c.country}</h2><div class="timer"><i id="tbar"></i></div><div style="font-size:12px;color:var(--muted);text-align:right" id="tsec"></div>
+    <div style="font-size:18px;font-weight:800;margin:6px 0">${esc(a.q.text)}</div>
+    ${a.q.choices.map((x,k)=>`<button class="sch ${mine===k?'mine':''}" ${answered||mine!=null?'disabled':''} onclick="myAllPick[${a.id}]=${k};act({type:'allans',choice:${k}});renderStudent()">${k+1}. ${esc(x)}</button>`).join('')}
+    ${answered||mine!=null?'<div class="wait">제출 완료! 결과를 기다려요</div>':'<div style="font-size:13px;color:var(--muted);margin-top:6px">맞히면 우리 팀에 1억 + 도감 등록</div>'}</div>`;
+}
+function activeView(t,amR,rol){
+  const p=ST.prompt,who=esc(ST.players[rol]?.name||'선생님');
+  if(ST.stage==='roll'&&!p){
+    if(!amR)return `<div class="box" style="text-align:center"><div style="font-size:46px">🎲</div><h2>우리 팀 차례!</h2><div class="wait">${who} 학생이 주사위를 굴려요</div></div>`;
+    const mine=Object.keys(ST.own).map(Number).filter(k=>ST.own[k].team===ST.turnTeam&&ST.own[k].level<3);
+    const tok=t.tokens>0&&mine.length?`<div class="box"><h2>🏗️ 공사권 쓰기 (${t.tokens}장)</h2><div style="font-size:13px;color:var(--muted)">주사위 전에 우리 땅 한 곳을 한 단계 올려요. 공사비는 내야 해요.</div><div class="tokrow">${mine.map(k=>{const o=ST.own[k],tr=TIERS[cityOf(k).tier];return `<button class="btn sm alt" ${t.cash<tr.build?'disabled':''} onclick="act({type:'token',cell:${k}})">${cityOf(k).flag} ${cityOf(k).country} → ${LEVELS[o.level+1]} ${tr.build}억</button>`}).join('')}</div></div>`:'';
+    return `<div class="box" style="text-align:center"><h2>🎲 내가 주사위 담당!</h2><button class="btn gold sbig" onclick="act({type:'roll'})">주사위 굴리기</button></div>${tok}`;
+  }
+  if(ST.stage==='moving'&&!p)return `<div class="box" style="text-align:center"><div style="font-size:46px">🚶</div><h2>이동 중...</h2><div class="wait">주사위 ${ST.dice[0]} + ${ST.dice[1]} = ${ST.dice[0]+ST.dice[1]}</div></div>`;
+  if(!p)return '';
+  if(p.kind==='quiz'){
+    const c=cityOf(p.cell);
+    const ch=p.q.choices.map((x,k)=>{let cls='';if(p.result){if(k===p.q.ans)cls='right';else if(k===p.result.picked)cls='wrong'}
+      return `<button class="sch ${cls}" ${!amR||p.result?'disabled':''} onclick="act({type:'answer',choice:${k}})">${k+1}. ${esc(x)}</button>`}).join('');
+    return `<div class="box"><h2>${p.purpose==='lm'?'⭐ 랜드마크 퀴즈':'🚩 매입 퀴즈'} · ${c.flag} ${c.country}</h2><div style="font-size:18px;font-weight:800">${esc(p.q.text)}</div>${ch}
+      ${p.result?`<div class="result-banner" style="color:${p.result.ok?'var(--ok)':'var(--bad)'}">${p.result.ok?'정답! 🎉':'오답 😢'}</div><div class="exp">💡 ${esc(p.q.e)}</div>`:`<div class="wait">${amR?'팀원과 상의하고 제출해요!':who+' 학생이 제출해요. 함께 상의해요!'}</div>`}</div>`;
+  }
+  const dis=amR?'':'disabled';const note=amR?'':`<div class="wait">${who} 학생이 결정해요</div>`;
+  if(p.kind==='buy'){const tr=TIERS[cityOf(p.cell).tier];const c=cityOf(p.cell);
+    return `<div class="box"><h2>${c.flag} ${c.country} 땅을 살까요?</h2><div style="font-size:14px">${c.emoji} ${c.name} · 💡 ${c.point}</div>
+      <button class="btn sbig" ${dis||(t.cash<tr.price?'disabled':'')} onclick="act({type:'decide',opt:'buy'})">🚩 땅만 ${tr.price}억</button>
+      <button class="btn gold sbig" ${dis||(t.cash<tr.price+tr.build?'disabled':'')} onclick="act({type:'decide',opt:'buybuild'})">🧱 땅+기초공사 ${tr.price+tr.build}억</button>
+      <button class="btn alt sbig" ${dis} onclick="act({type:'decide',opt:'pass'})">패스</button>${note}</div>`}
+  if(p.kind==='build'){const o=ST.own[p.cell],tr=TIERS[cityOf(p.cell).tier],c=cityOf(p.cell);
+    return `<div class="box"><h2>${c.flag} 우리 땅! 공사할까요?</h2><div>현재: ${LV_ICON[o.level]} ${LEVELS[o.level]}</div>
+      <button class="btn gold sbig" ${dis||(t.cash<tr.build?'disabled':'')} onclick="act({type:'decide',opt:'up'})">${LV_ICON[o.level+1]} ${LEVELS[o.level+1]} ${tr.build}억${o.level===2?' (퀴즈)':''}</button>
+      <button class="btn alt sbig" ${dis} onclick="act({type:'decide',opt:'pass'})">다음에</button>${note}</div>`}
+  if(p.kind==='takeover'){const c=cityOf(p.cell);
+    return `<div class="box"><h2>💸 ${esc(p.text)}</h2><div>${c.flag} ${c.country} 땅을 ${p.price}억에 인수할 수 있어요!</div>
+      <button class="btn gold sbig" ${dis} onclick="act({type:'decide',opt:'take'})">🤝 인수 ${p.price}억</button>
+      <button class="btn alt sbig" ${dis} onclick="act({type:'decide',opt:'pass'})">패스</button>${note}</div>`}
+  if(p.kind==='travel'){
+    return `<div class="box"><h2>✈️ 세계여행! 어디로 갈까요?</h2>${amR?`<div class="tokrow">${BOARD.map((b,i)=>{if(i===18)return '';const lab=b.type==='city'?CITIES[b.key].flag+' '+CITIES[b.key].country+(ST.own[i]?' ('+ST.teams[ST.own[i].team].name+')':''):(b.type==='card'?'🎴 카드':CORNER[b.type].icon+' '+CORNER[b.type].name);return `<button class="btn sm alt" onclick="act({type:'decide',cell:${i}})">${lab}</button>`}).join('')}</div>`:note}</div>`}
+  if(p.kind==='card'){const cd=CARDS[p.card];return `<div class="box" style="text-align:center"><div style="font-size:46px">${cd.icon}</div><h2>${cd.title}</h2><div>${cd.text}</div>${p.extra?`<div style="font-weight:800;margin-top:6px">${esc(p.extra)}</div>`:''}${cd.learn?`<div class="exp" style="text-align:left">💡 ${cd.learn}</div>`:''}</div>`}
+  if(p.kind==='landmark'){const c=cityOf(p.cell);return `<div class="box" style="text-align:center"><div style="font-size:56px">${c.emoji}</div><h2>⭐ 랜드마크 완공! ⭐</h2><div>${c.name}</div><div class="exp" style="text-align:left">💡 ${c.point}</div></div>`}
+  if(p.kind==='toll')return `<div class="box" style="text-align:center"><div style="font-size:46px">💸</div><h2>${esc(p.text)}</h2></div>`;
+  if(p.kind==='info')return `<div class="box" style="text-align:center"><div style="font-size:46px">${p.icon}</div><h2>${esc(p.title)}</h2><div>${esc(p.text)}</div></div>`;
+  return '';
+}
+function endView(p){
+  const R=ST.results||[];const rk=R.findIndex(r=>r.i===p.team);const r=R[rk];
+  const done=ST.reflections&&ST.reflections[me.pid];
+  return `<div class="st">${stBar(p)}<div class="box" style="text-align:center"><div style="font-size:56px">${['🥇','🥈','🥉'][rk]||'🏅'}</div><h2>우리 팀 ${rk+1}등!</h2>
+    ${r?`<div>현금 ${r.cash}억 + 부동산 ${r.prop}억 + 도감 ${r.dex}개(${r.dexB}억)<br><b style="font-size:22px">= ${r.total}억</b></div>`:''}</div>
+    <div class="box"><h2>✍️ 오늘의 한 문장</h2><div style="font-size:14px;margin-bottom:6px">가장 인상 깊은 건축물과, 그 건축물이 그렇게 지어진 이유(기후·재료·구조)를 써 보세요.</div>
+    <textarea id="refl" placeholder="예) 젠네 대모스크 — 더운 지역이라 두꺼운 흙벽으로 열을 막았다.">${done?esc(done.text):''}</textarea>
+    <button class="btn sbig" onclick="const v=$('#refl').value.trim();if(!v){toast('한 문장을 써 주세요');return}act({type:'reflect',text:v});toast('제출 완료!')">${done?'다시 제출':'제출하기'}</button></div></div>`;
+}
+
+/* ---------------- 시작 ---------------- */
+if(ROOM)startStudent();else startHost();
+</script>
+</body>
+</html>
