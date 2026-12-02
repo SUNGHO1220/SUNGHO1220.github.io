@@ -54,7 +54,9 @@ select{font-size:16px;padding:6px 10px;border-radius:9px;border:2px solid var(--
   background:var(--ink);padding:3px;border-radius:14px}
 .cell{background:var(--card);border-radius:6px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;padding:2px}
 .cell .band{position:absolute;left:0;right:0;top:0;height:16%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:calc(var(--B)/62)}
-.cell .flag{font-size:calc(var(--B)/30);margin-top:10%}
+.cell .flag{font-size:calc(var(--B)/30);margin-top:10%;line-height:1}
+.fl{height:1em;width:auto;vertical-align:-.14em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.cell .flag .fl{height:calc(var(--B)/26);border-radius:4px;margin-bottom:2px}
 .cell .cn{font-weight:900;font-size:calc(var(--B)/52)}
 .cell .bn{font-size:calc(var(--B)/78);color:var(--muted);font-weight:600}
 .cell.corner .cicon{font-size:calc(var(--B)/18)}
@@ -296,6 +298,10 @@ const CITIES={
       {q:'궁궐 건물에 칠한 알록달록한 단청의 역할은?',c:['나무를 보호하고 아름답게 꾸민다','불을 잘 붙게 한다','건물을 가볍게 한다','소리를 막는다'],e:'단청은 나무가 썩거나 벌레 먹는 것을 막고 건물을 장식해요.'}],
   lm:{q:'우리나라에서 가장 높은 건물인 롯데월드타워의 높이는?',c:['약 555m(123층)','약 250m','약 828m','약 1,000m'],e:'123층, 약 555m로 국내에서 가장 높은 건물이에요(2017년 개장).'}},
 };
+// 국기: 윈도우에서는 국기 이모지가 알파벳(EG, KR…)으로 보이므로 그림으로 표시
+const ISO={egypt:'eg',mali:'ml',turkey:'tr',uae:'ae',india:'in',cambodia:'kh',china:'cn',japan:'jp',greece:'gr',italy:'it',france:'fr',spain:'es',peru:'pe',usa:'us',australia:'au',korea:'kr'};
+for(const k in CITIES){const c=CITIES[k];c.flagEmoji=c.flag;
+  c.flag=`<img class="fl" src="https://flagcdn.com/w160/${ISO[k]}.png" alt="${c.country} 국기" onerror="this.replaceWith(document.createTextNode('${c.flagEmoji}'))">`;}
 // 보드 24칸 (0=출발, 반시계 방향 진행 표시)
 const BOARD=[
  {type:'start'},{type:'city',key:'egypt'},{type:'city',key:'mali'},{type:'card'},{type:'city',key:'turkey'},{type:'city',key:'uae'},
