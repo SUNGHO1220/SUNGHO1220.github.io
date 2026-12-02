@@ -452,7 +452,7 @@ function resumeSaved(){
   const saved=window._saved;if(!saved)return;
   S=saved;delete S._canResume;S.rolling=false;
   hostConnect(S.room);
-  if(S.allq&&!S.allq.revealed)S.allq.deadline=Date.now()+3000,allqTimer=setTimeout(closeAllQuiz,3000);
+  if(S.allq&&!S.allq.revealed){S.allq.deadline=Date.now()+3000;allqTimer=setTimeout(()=>{closeAllQuiz();sync()},3000)}else allqTimer=setTimeout(()=>{if(S.phase==='playing'){openAllQuiz();sync()}},2000);
   if(['moving','end'].includes(S.stage)){S.stage='end';schedNext(1500)}
   else if(S.stage==='quiz'&&S.prompt&&S.prompt.result)setTimeout(afterQuiz,1500);
   sync();
@@ -496,13 +496,12 @@ function startGame(){
 function startTurn(){
   const t=team();S.prompt=null;S.landed=null;S.rolling=false;
   if(t.skip>0){t.skip--;S.stage='end';S.prompt={kind:'info',icon:'🚧',title:t.name+' 공사 중단 중',text:'안전점검 때문에 이번 차례는 쉬어요.'};log(`🚧 ${t.name} 이번 차례 쉼`);sync();schedNext(2500);return}
-  S.stage='roll';openAllQuiz();sync();
+  S.stage='roll';if(!S.allq)openAllQuiz();sync();
 }
 function schedNext(ms){clearTimeout(autoTimer);if(!S.paused)autoTimer=setTimeout(nextTurn,ms)}
 function endTurnSoon(ms=4000){S.stage='end';sync();schedNext(ms)}
 function nextTurn(){
   clearTimeout(autoTimer);if(S.phase!=='playing')return;
-  closeAllQuiz();
   team().rollIdx++;S.turnTeam++;
   if(S.turnTeam>=S.teams.length){S.turnTeam=0;S.round++;if(S.round===S.settings.rounds-1&&S.round<=S.settings.rounds)log('🔥 피버 타임 시작! 통행료 2배')}
   if(S.round>S.settings.rounds)return endGame();
@@ -682,9 +681,14 @@ function openAllQuiz(){
   S.allq={id:Date.now(),city:key,q:makeQ(qo),deadline:Date.now()+ALLQ_SEC*1000,answers:{},revealed:false,active:S.turnTeam};
   allqTimer=setTimeout(()=>{closeAllQuiz();sync()},ALLQ_SEC*1000);
 }
+// 모두의 퀴즈는 차례와 상관없이 [20초 풀기 → 6초 정답 공개 → 다음 문제] 순서로 따로 돌아감
+const REVEAL_SEC=6;
+function eligibleCount(a){return Object.values(S.players).filter(p=>p.team!==a.active).length}
 function allAnswer(pid,choice){
   const a=S.allq,p=S.players[pid];if(!a||a.revealed||!p||p.team===a.active||pid in a.answers)return;
-  a.answers[pid]=+choice;sync();
+  a.answers[pid]=+choice;
+  if(Object.keys(a.answers).length>=eligibleCount(a))closeAllQuiz();   // 모두 답하면 바로 공개
+  sync();
 }
 function closeAllQuiz(){
   const a=S.allq;if(!a||a.revealed)return;clearTimeout(allqTimer);a.revealed=true;
@@ -692,6 +696,7 @@ function closeAllQuiz(){
   for(const pid in a.answers){if(a.answers[pid]===a.q.ans&&S.players[pid]){n++;const ti=S.players[pid].team;if(S.teams[ti]){S.teams[ti].cash+=1;addDex(ti,a.city)}}}
   a.summary=`정답 ${n}명 / 응답 ${m}명`;
   if(m)log(`📱 모두의 퀴즈(${CITIES[a.city].country}): ${a.summary}, 정답자 1명당 팀에 1억`);
+  allqTimer=setTimeout(()=>{if(S.phase==='playing'){openAllQuiz();sync()}},REVEAL_SEC*1000);
 }
 
 /* ---- 종료 ---- */
@@ -699,7 +704,7 @@ function computeResults(){
   return S.teams.map((t,i)=>{const prop=teamAssets(i);const dexB=t.dex.length*3;return{i,name:t.name,color:t.color,cash:t.cash,prop,dex:t.dex.length,dexB,total:t.cash+prop+dexB,landmarks:Object.values(S.own).filter(o=>o.team===i&&o.level===3).length}}).sort((a,b)=>b.total-a.total);
 }
 function endGame(){
-  clearTimeout(autoTimer);closeAllQuiz();S.phase='ended';S.stage='end';S.prompt=null;S.results=computeResults();log('🏁 게임 종료!');sync();
+  clearTimeout(autoTimer);closeAllQuiz();clearTimeout(allqTimer);S.phase='ended';S.stage='end';S.prompt=null;S.results=computeResults();log('🏁 게임 종료!');sync();
 }
 function downloadCSV(){
   const rows=[['팀','이름','성찰']].concat(Object.values(S.reflections).map(r=>[S.teams[r.team]?S.teams[r.team].name:'',r.name,r.text]));
@@ -928,7 +933,7 @@ function playView(p){
   const ti=p.team,t=ST.teams[ti],active=ST.turnTeam===ti,at=ST.teams[ST.turnTeam];
   const rol=at.order.length?at.order[at.rollIdx%at.order.length]:null,amR=rol===me.pid;
   let main='';
-  if(active)main=activeView(t,amR,rol);
+  if(active)main=activeView(t,amR,rol)+allqView(p);
   else{
     main=allqView(p);
     main+=`<div class="box"><h2><span class="dot" style="background:${at.color}"></span> 지금은 ${at.name} 차례</h2><div style="font-size:14px">${stageSummary()}</div></div>`;
