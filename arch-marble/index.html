@@ -720,6 +720,8 @@ function downloadCSV(){
 }
 
 /* ---------------- 교사 화면 렌더 ---------------- */
+function joinURL(){return location.origin+location.pathname+'?join'}
+function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요! 학생들에게 보내 주세요')).catch(()=>prompt('아래 링크를 복사하세요',t))}
 function studentURL(){return location.origin+location.pathname+'?room='+S.room+(LOCAL?'&local=1':'')}
 function qrImg(text,cell=6){
   try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(cell,2)}catch(e){return ''}
@@ -741,7 +743,10 @@ function hostLobby(){
         <div style="text-align:center;font-weight:800">방 번호</div>
         <div class="code">${S.room}</div>
         <div class="qr">${img?`<img src="${img}" alt="QR">`:'<div class="wait">QR을 불러오지 못했어요. 아래 주소로 접속하세요.</div>'}</div>
-        <div class="url">${esc(url)}</div>
+        <div class="url" style="font-size:15px;color:var(--ink);font-weight:700">${esc(url)}</div>
+        <div class="row" style="justify-content:center;margin-top:6px"><button class="btn sm" onclick="copyText('${esc(url)}')">📋 이번 게임 링크 복사</button></div>
+        <div style="font-size:13px;color:var(--muted);text-align:center;margin-top:8px;line-height:1.5">늘 같은 학생용 링크 (방 번호 4자리 입력):<br><b style="color:var(--ink)">${esc(joinURL())}</b>
+          <br><button class="btn sm alt" style="margin-top:4px" onclick="copyText('${esc(joinURL())}')">📋 고정 링크 복사</button></div>
         <div class="lbl">팀 수</div>
         <select onchange="S.settings.teams=+this.value;makeTeams(S.settings.teams);sync()">${[4,5,6,7,8].map(n=>`<option ${n===S.settings.teams?'selected':''}>${n}</option>`).join('')}</select>
         <div class="lbl">라운드 수 (팀당 턴 수)</div>
@@ -847,7 +852,7 @@ function hostGame(){
     </div>
    </div>
    <div class="side">
-    <div class="sidehead"><div class="rc">방 <span>${S.room}</span></div><div class="miniqr">${(()=>{const im=qrImg(studentURL(),3);return im?`<img src="${im}">`:''})()}</div></div>
+    <div class="sidehead"><div><div class="rc">방 <span>${S.room}</span></div><div style="font-size:12px;color:var(--muted)">${esc(joinURL())} <button class="btn sm alt" style="padding:2px 6px;font-size:11px" onclick="copyText('${esc(studentURL())}')">이번 게임 링크 복사</button></div></div><div class="miniqr">${(()=>{const im=qrImg(studentURL(),3);return im?`<img src="${im}">`:''})()}</div></div>
     <div class="tcards">${S.teams.map((tm,k)=>{const cities=Object.keys(S.own).filter(x=>S.own[x].team===k).length;const r=roller(tm);
       return `<div class="tc ${k===S.turnTeam?'active':''}"><div class="rank">${rankOf[k]}</div>
         <div><div class="nm"><span class="dot" style="background:${tm.color}"></span>${tm.name}${tm.skip?' 🚧':''}</div>
@@ -1081,7 +1086,16 @@ function fanfare(){
 }
 
 /* ---------------- 시작 ---------------- */
-if(ROOM)startStudent();else startHost();
+function startJoin(){
+  $('#app').innerHTML=`<div class="st"><div class="box" style="text-align:center"><div style="font-size:50px">🏛️</div><h2>세계 건축 마블</h2>
+    <div class="wait">선생님 화면에 있는 방 번호 4자리를 입력하세요</div>
+    <input id="rc" class="name-in" inputmode="numeric" maxlength="4" placeholder="방 번호" style="text-align:center;font-size:32px;letter-spacing:8px">
+    <button class="btn gold sbig" onclick="goRoom()">입장하기</button></div></div>`;
+  $('#rc').addEventListener('keydown',e=>{if(e.key==='Enter')goRoom()});
+}
+function goRoom(){const v=($('#rc').value||'').replace(/\D/g,'');if(v.length!==4){toast('방 번호 4자리를 입력해 주세요');return}
+  location.href=location.pathname+'?room='+v+(LOCAL?'&local=1':'')}
+if(ROOM)startStudent();else if(params.has('join'))startJoin();else startHost();
 loadImages();
 </script>
 </body>
