@@ -27,6 +27,9 @@ input,select{font-family:inherit}
 .btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-weight:800;color:#fff;font-size:.9em}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#bgmctl{position:fixed;right:14px;bottom:22px;z-index:60;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:4px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+#bgmctl button{background:none;font-size:14px;color:var(--ink)}
+#bgmctl input{width:90px;accent-color:var(--s1)}
 .conn{position:fixed;right:8px;bottom:6px;font-size:11px;color:var(--muted);z-index:50}
 
 /* ===== Teacher lobby ===== */
@@ -181,6 +184,7 @@ textarea{width:100%;min-height:90px;font-size:17px;padding:10px;border-radius:12
 <body>
 <div id="app"></div>
 <div class="conn" id="conn"></div>
+<div id="bgmctl" style="display:none"><button id="bgmbtn" onclick="bgmToggle()">🔊 음악</button><input id="bgmvol" type="range" min="0" max="100" value="50" oninput="bgmVolume(this.value)" title="음량"></div>
 <script>
 /* =========================================================
    세계 건축 마블  — 교사 화면(보드) + 학생 폰 화면 한 파일
@@ -449,6 +453,7 @@ function startHost(){
   window._saved=saved;
 }
 function resumeSaved(){
+  if(BGM.pref)setTimeout(bgmStart,0);
   const saved=window._saved;if(!saved)return;
   S=saved;delete S._canResume;S.rolling=false;
   hostConnect(S.room);
@@ -481,6 +486,7 @@ function join(pid,name,ti){
   sync();
 }
 function startGame(){
+  if(BGM.pref)bgmStart();
   // 빈 팀 제거
   const used=S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length>0);
   if(used.length>=2&&used.length<S.teams.length){
@@ -704,6 +710,7 @@ function computeResults(){
   return S.teams.map((t,i)=>{const prop=teamAssets(i);const dexB=t.dex.length*3;return{i,name:t.name,color:t.color,cash:t.cash,prop,dex:t.dex.length,dexB,total:t.cash+prop+dexB,landmarks:Object.values(S.own).filter(o=>o.team===i&&o.level===3).length}}).sort((a,b)=>b.total-a.total);
 }
 function endGame(){
+  if(BGM.on){bgmStop();fanfare()}
   clearTimeout(autoTimer);closeAllQuiz();clearTimeout(allqTimer);S.phase='ended';S.stage='end';S.prompt=null;S.results=computeResults();log('🏁 게임 종료!');sync();
 }
 function downloadCSV(){
@@ -718,6 +725,7 @@ function qrImg(text,cell=6){
   try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(cell,2)}catch(e){return ''}
 }
 function renderHost(){
+  bgmUI();
   const app=$('#app');
   if(S.phase==='lobby')app.innerHTML=hostLobby();
   else if(S.phase==='playing')app.innerHTML=hostGame();
@@ -1015,6 +1023,61 @@ function endView(p){
     <div class="box"><h2>✍️ 오늘의 한 문장</h2><div style="font-size:14px;margin-bottom:6px">가장 인상 깊은 건축물과, 그 건축물이 그렇게 지어진 이유(기후·재료·구조)를 써 보세요.</div>
     <textarea id="refl" placeholder="예) 젠네 대모스크 — 더운 지역이라 두꺼운 흙벽으로 열을 막았다.">${done?esc(done.text):''}</textarea>
     <button class="btn sbig" onclick="const v=$('#refl').value.trim();if(!v){toast('한 문장을 써 주세요');return}act({type:'reflect',text:v});toast('제출 완료!')">${done?'다시 제출':'제출하기'}</button></div></div>`;
+}
+
+/* ---------------- 배경음악 (브라우저가 직접 연주하는 오리지널 곡, 외부 음원 없음) ---------------- */
+const BGM={ctx:null,master:null,noise:null,on:false,timer:null,step:0,loop:0,next:0,
+  vol:+(localStorage.getItem('marble-bgm-vol')||50),pref:localStorage.getItem('marble-bgm')!=='off'};
+const PROG=[[0,4,7],[9,12,16],[5,9,12],[7,11,14]];            // C - Am - F - G
+const MEL=[72,null,76,79,76,null,74,72, 69,null,72,76,74,72,69,null, 69,72,74,null,77,76,74,72, 74,null,71,74,79,null,76,74];
+const MEL2=[79,null,76,null,74,76,79,null, 81,null,79,76,72,null,null,null, 77,null,76,74,72,null,74,null, 71,74,79,null,74,null,null,null];
+const midiHz=m=>440*Math.pow(2,(m-69)/12);
+function bgmInit(){
+  if(BGM.ctx)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  BGM.ctx=new C();BGM.master=BGM.ctx.createGain();BGM.master.connect(BGM.ctx.destination);
+  const len=BGM.ctx.sampleRate*0.2,buf=BGM.ctx.createBuffer(1,len,BGM.ctx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;BGM.noise=buf;
+}
+function tone(m,t,len,type,vol,cut){
+  const c=BGM.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=midiHz(m);
+  let node=o;if(cut){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;o.connect(f);node=f}
+  node.connect(g);g.connect(BGM.master);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  o.start(t);o.stop(t+len+0.05);
+}
+function hat(t,vol){const c=BGM.ctx,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=BGM.noise;f.type='highpass';f.frequency.value=7000;
+  n.connect(f);f.connect(g);g.connect(BGM.master);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);n.start(t);n.stop(t+0.06)}
+function kick(t,vol){const c=BGM.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);
+  o.connect(g);g.connect(BGM.master);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);o.start(t);o.stop(t+0.2)}
+function bgmStep(s,t,d,fever){
+  const bar=Math.floor(s/8),pos=s%8,ch=PROG[bar];
+  if(pos===0||pos===4||(fever&&pos%2===0))tone(36+ch[pos===4?2:0],t,d*1.8,'triangle',0.32);
+  tone(60+ch[pos%3]+(pos>=4?12:0),t,d*0.8,'triangle',0.07,2400);
+  if(pos===0)ch.forEach(n=>tone(60+n,t,d*7.5,'sine',0.035));
+  const mel=(BGM.loop%2?MEL2:MEL)[s];if(mel&&BGM.loop%4!==3)tone(mel,t,d*1.6,'square',0.045,1800);
+  if(pos%2===1||fever)hat(t,fever?0.05:0.035);
+  if(pos===0||pos===4||(fever&&pos===6))kick(t,0.35);
+}
+function bgmTick(){
+  const c=BGM.ctx;if(!c||!BGM.on)return;
+  const fever=S&&S.phase==='playing'&&isFever();const d=60/(fever?136:104)/2;
+  while(BGM.next<c.currentTime+0.15){bgmStep(BGM.step,BGM.next,d,fever);BGM.next+=d;BGM.step++;if(BGM.step>=32){BGM.step=0;BGM.loop++}}
+}
+function bgmApplyVol(){if(BGM.master)BGM.master.gain.setTargetAtTime(0.6*(BGM.vol/100),BGM.ctx.currentTime,0.05)}
+function bgmStart(){
+  bgmInit();if(!BGM.ctx)return;BGM.ctx.resume();bgmApplyVol();
+  if(!BGM.on){BGM.on=true;BGM.next=BGM.ctx.currentTime+0.1;BGM.step=0;clearInterval(BGM.timer);BGM.timer=setInterval(bgmTick,30)}
+  bgmUI();
+}
+function bgmStop(){BGM.on=false;clearInterval(BGM.timer);bgmUI()}
+function bgmToggle(){BGM.pref=!BGM.on;localStorage.setItem('marble-bgm',BGM.pref?'on':'off');BGM.pref?bgmStart():bgmStop()}
+function bgmVolume(v){BGM.vol=+v;localStorage.setItem('marble-bgm-vol',v);bgmApplyVol()}
+function bgmUI(){const c=$('#bgmctl');if(!c)return;c.style.display=(!ROOM&&S&&S.phase!=='lobby')?'flex':'none';
+  $('#bgmbtn').textContent=BGM.on?'🔊 음악 끄기':'🔇 음악 켜기';$('#bgmvol').value=BGM.vol}
+function fanfare(){
+  bgmInit();if(!BGM.ctx)return;BGM.ctx.resume();bgmApplyVol();const t=BGM.ctx.currentTime+0.15;
+  [[60,0],[64,.15],[67,.3],[72,.45],[67,.75],[72,.9]].forEach(([m,dt],k)=>tone(m,t+dt,k>4?1.4:.3,'square',0.08,2600));
+  [48,55,60].forEach(m=>tone(m,t+.9,1.6,'triangle',0.2));
 }
 
 /* ---------------- 시작 ---------------- */
