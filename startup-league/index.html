@@ -103,6 +103,10 @@ details summary{list-style:none}
 .item{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
 .item.on{border-color:var(--ink);background:#fff6cc;box-shadow:0 3px 0 var(--ink)}
 .item .ie{font-size:28px}
+.line{border:2px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;background:#fffdf7}
+.menuPick.sm{gap:5px}.menuPick.sm button{padding:6px 1px;font-size:11px}.menuPick.sm button .e{font-size:22px}.menuPick button:disabled{opacity:.3}
+.stepper.sm{gap:4px}.stepper.sm button{width:32px;height:42px;font-size:18px;border-radius:10px}.stepper.sm input{font-size:17px;padding:8px 2px;min-width:0}
+.k{font-size:12px;color:var(--sub);font-weight:700;margin-bottom:4px}
 details summary::-webkit-details-marker{display:none}
 </style>
 </head>
@@ -179,13 +183,24 @@ const OFFERS = [
   { id: 'donation', emoji: '💝', title: '착한 가게 기부', desc: '5만원을 기부하면 “착한 가게” 소문이 나서 다음 달 손님 +25%.', cost: 50000 },
 ];
 const ITEMS = {
-  magnet:  { emoji: '🧲', name: '손님 자석',     desc: '이번 달 손님 +25%', cost: 80000, perm: false },
-  charm:   { emoji: '🍀', name: '행운 부적',     desc: '이번 달 행운 카드 확률 3배, 불운 카드는 막아 줘요', cost: 30000, perm: false },
-  flyer:   { emoji: '📄', name: '라이벌 전단지 공세', desc: '고른 가게의 이번 달 손님 -25% (누가 했는지 비밀!)', cost: 60000, perm: false, target: true },
-  shield:  { emoji: '🛡️', name: '방어막',       desc: '이번 달 들어오는 전단지 공세를 모두 막아요', cost: 30000, perm: false },
-  freezer: { emoji: '🧊', name: '냉동고',       desc: '영구 아이템: 남은 재료를 다음 달로 보관 (최대 100개, 메뉴를 바꾸면 버려요)', cost: 150000, perm: true },
-  kiosk:   { emoji: '🖥️', name: '무인 키오스크', desc: '영구 아이템: 매달 임대료 5만원 → 2만원', cost: 150000, perm: true },
+  expand:     { cat: 'perm', emoji: '🚚', name: '트럭 확장',      desc: '메뉴 칸 +1 (최대 3칸)! 이번 달부터 메뉴를 하나 더 팔아요. 칸마다 매달 운영비 2만원', cost: 200000, perm: true },
+  freezer:    { cat: 'perm', emoji: '🧊', name: '냉동고',         desc: '남은 재료를 다음 달로 보관 (최대 100개, 메뉴를 바꾸면 버려요)', cost: 150000, perm: true },
+  kiosk:      { cat: 'perm', emoji: '🖥️', name: '무인 키오스크',  desc: '매달 임대료 5만원 → 2만원', cost: 150000, perm: true },
+  mascot:     { cat: 'perm', emoji: '🐻', name: '마스코트 인형탈', desc: '매달 손님 +10% (영구)', cost: 120000, perm: true },
+  magnet:     { cat: 'once', emoji: '🧲', name: '손님 자석',      desc: '이번 달 손님 +25%', cost: 80000 },
+  influencer: { cat: 'once', emoji: '🤳', name: '인플루언서 섭외', desc: '이번 달 손님 +50%! 비싸지만 강력해요', cost: 150000 },
+  charm:      { cat: 'once', emoji: '🍀', name: '행운 부적',      desc: '행운 카드 확률 3배, 불운 카드는 막아 줘요', cost: 30000 },
+  flyer:      { cat: 'rival', emoji: '📄', name: '라이벌 전단지 공세', desc: '고른 가게의 이번 달 손님 -25% (누가 했는지 비밀!)', cost: 60000, target: true },
+  shield:     { cat: 'rival', emoji: '🛡️', name: '방어막',       desc: '이번 달 들어오는 전단지 공세를 모두 막아요', cost: 30000 },
+  spy:        { cat: 'rival', emoji: '🕶️', name: '산업 스파이',   desc: '정산 후 1등 가게의 메뉴·가격·준비 수량을 몰래 알아내요', cost: 50000 },
+  crystal:    { cat: 'rival', emoji: '🔮', name: '수정구슬',      desc: '정산 후 다음 달 뉴스를 미리 엿볼 수 있어요', cost: 40000 },
+  roulette:   { cat: 'luck', emoji: '🎡', name: '황금 룰렛',      desc: '10만원을 걸고 돌려요! 꽝 / 10만 / 20만 / 50만원', cost: 100000 },
 };
+const ITEM_CATS = { perm: '🏗️ 영구 설비', once: '✨ 이번 달 효과', rival: '🕵️ 견제·정보', luck: '🎲 운' };
+const MAX_SLOTS = 3;
+function expandCost(slots) { return slots >= 2 ? 300000 : 200000; }
+const SLOT_RENT = 20000;
+function itemCost(k, slots) { return k === 'expand' ? expandCost(slots) : ITEMS[k].cost; }
 const TWISTS = [
   { id: 'taxaudit', emoji: '🕵️', title: '세무조사!', desc: '순자산 TOP 3 가게에 세무조사가 나왔어요. 현금의 10%를 추징!' },
   { id: 'robinhood', emoji: '🏹', title: '로빈후드 등장!', desc: '1위 가게의 현금 10만원을 훔쳐 꼴찌 가게에 나눠 줬어요!' },
@@ -195,6 +210,8 @@ const TWISTS = [
   { id: 'dice', emoji: '🎲', title: '운명의 주사위', desc: '무작위로 뽑힌 3곳은 이번 달 이익만큼 보너스! (손해였다면 손해만큼 더…)' },
   { id: 'rising', emoji: '🚀', title: '떠오르는 신예상', desc: '지난달보다 순위가 가장 많이 오른 3곳에 상금 10만원!' },
   { id: 'storm', emoji: '⚡', title: '정전 사고', desc: '갑작스런 정전! 냉동고가 있는 가게는 보관 재료가 녹고, 모든 가게 수리비 2만원.' },
+  { id: 'variety', emoji: '🍱', title: '다양성 상', desc: '메뉴를 가장 많이 파는 가게들에 “골라 먹는 재미” 상금! 메뉴 칸 3개 가게 10만원, 2개 가게 5만원.' },
+  { id: 'rent', emoji: '🏚️', title: '건물주의 임대료 인상', desc: '건물주가 갑자기 임대료를 올렸어요! 키오스크가 없는 가게는 3만원 추가 부담.' },
 ];
 function twistById(id) { return TWISTS.find(t => t.id === id); }
 function offerById(id) { return OFFERS.find(o => o.id === id); }
@@ -202,22 +219,27 @@ function pickOfferOrder(n) { const o = shuffle(OFFERS.map(x => x.id)); while (o.
 function unitCostOf(menu, quality, ev) { return Math.round(MENUS[menu].cost * ((ev.cost && ev.cost[menu]) || 1) + quality * CFG.QUAL_UNIT); }
 function clampInt(v, lo, hi) { v = Math.round(Number(v) || 0); return Math.max(lo, Math.min(hi, v)); }
 
+function slotsOf(p) { return (p.last && p.last.slots) || [p.menu]; }
+function slotCountOf(p) { return (p.last && p.last.slotCount) || 1; }
 function autoDecision(p, ev) {
-  const m = MENUS[p.menu];
-  const last = p.last;
-  return { price: last ? last.price : m.ref, qty: last ? Math.max(30, Math.round(last.demand * 0.6)) : 60, ad: 0, borrow: 0, repay: 0, upgrade: false, festival: false, offer: false, items: [], menu: p.menu, auto: true };
+  const L = p.last;
+  const lines = L && L.lines ? L.lines.map(l => ({ menu: l.menu, price: l.listPrice || l.price, qty: Math.max(20, Math.round(l.demand * 0.6)) }))
+    : [{ menu: p.menu, price: MENUS[p.menu].ref, qty: 60 }];
+  return { lines, ad: 0, borrow: 0, repay: 0, upgrade: false, festival: false, offer: false, items: [], auto: true };
 }
-
-function sanitize(d) {
+function sanitize(d, p) {
+  let lines = Array.isArray(d.lines) ? d.lines : (d.menu || d.price ? [{ menu: d.menu || p.menu, price: d.price, qty: d.qty }] : []);
+  const seen = new Set();
+  lines = lines.filter(l => l && MENUS[l.menu] && !seen.has(l.menu) && seen.add(l.menu)).slice(0, MAX_SLOTS)
+    .map(l => ({ menu: l.menu, price: clampInt(l.price, CFG.PRICE_MIN, CFG.PRICE_MAX), qty: clampInt(l.qty, 0, CFG.QTY_MAX) }));
+  if (!lines.length) lines = [{ menu: slotsOf(p)[0], price: MENUS[slotsOf(p)[0]].ref, qty: 0 }];
   return {
-    price: clampInt(d.price, CFG.PRICE_MIN, CFG.PRICE_MAX),
-    qty: clampInt(d.qty, 0, CFG.QTY_MAX),
+    lines,
     ad: clampInt(d.ad, 0, 500000),
     borrow: clampInt(d.borrow, 0, CFG.LOAN_MAX),
     repay: clampInt(d.repay, 0, 10000000),
     upgrade: !!d.upgrade, festival: !!d.festival, offer: !!d.offer, auto: !!d.auto,
-    menu: MENUS[d.menu] ? d.menu : null,
-    items: Array.isArray(d.items) ? d.items.filter(k => ITEMS[k]).slice(0, 6) : [], target: typeof d.target === 'string' ? d.target : null,
+    items: Array.isArray(d.items) ? [...new Set(d.items.filter(k => ITEMS[k]))].slice(0, 12) : [], target: typeof d.target === 'string' ? d.target : null,
   };
 }
 
@@ -236,30 +258,46 @@ function computeRound(players, decisions, eventId, roundNo, offerId, twistId, rn
 
   const st = players.map(p => {
     const raw = decisions[p.id];
-    const d = sanitize(raw ? raw : autoDecision(p, ev));
+    const d = sanitize(raw ? raw : autoDecision(p, ev), p);
     if (!raw) d.auto = true;
     const items = new Set((p.last && p.last.items) || []);
-    let cash = p.cash, loan = p.loan, q = p.quality, menu = p.menu, switched = false;
+    const prevSlots = slotsOf(p);
+    let slotCount = slotCountOf(p);
+    const prevCount = slotCount;
+    let cash = p.cash, loan = p.loan, q = p.quality;
     const borrow = Math.min(d.borrow, Math.max(0, CFG.LOAN_MAX - loan));
     cash += borrow; loan += borrow;
     const repay = Math.min(d.repay, loan, Math.max(0, cash));
     cash -= repay; loan -= repay;
-    if (d.menu && d.menu !== p.menu && cash >= CFG.SWITCH_COST) { cash -= CFG.SWITCH_COST; menu = d.menu; switched = true; }
+    // 아이템 구매
+    const bought = []; let itemSpend = 0;
+    d.items.forEach(k => {
+      const it = ITEMS[k];
+      if (k === 'expand') { if (slotCount >= MAX_SLOTS) return; }
+      else if (it.perm && items.has(k)) return;
+      if (it.target && !(d.target && ids.has(d.target) && d.target !== p.id)) return;
+      const c = itemCost(k, slotCount);
+      if (cash < c) return;
+      cash -= c; itemSpend += c; bought.push(k);
+      if (k === 'expand') slotCount++;
+      else if (it.perm) items.add(k);
+    });
+    const has = k => bought.includes(k);
+    // 메뉴 줄 정리 (칸 수만큼)
+    let lines = d.lines.slice(0, slotCount);
+    let switchCost = 0, switched = 0;
+    lines = lines.map((l, i) => {
+      if (i < prevCount && prevSlots[i] && l.menu !== prevSlots[i]) {
+        if (cash >= CFG.SWITCH_COST) { cash -= CFG.SWITCH_COST; switchCost += CFG.SWITCH_COST; switched++; return l; }
+        return { ...l, menu: prevSlots[i], price: MENUS[prevSlots[i]].ref };
+      }
+      return l;
+    });
+    { const seen = new Set(); lines = lines.filter(l => !seen.has(l.menu) && seen.add(l.menu)); }
     let upgraded = false;
     if (d.upgrade && q < CFG.QUAL_MAX && cash >= CFG.UPG_COST) { cash -= CFG.UPG_COST; q++; upgraded = true; }
     let fest = false;
     if (isFest && d.festival && cash >= CFG.FEST_COST) { cash -= CFG.FEST_COST; fest = true; }
-    // 아이템 구매
-    const bought = []; let itemCost = 0;
-    (d.items || []).forEach(k => {
-      const it = ITEMS[k]; if (!it) return;
-      if (it.perm && items.has(k)) return;
-      if (it.target && !(d.target && ids.has(d.target) && d.target !== p.id)) return;
-      if (cash < it.cost) return;
-      cash -= it.cost; itemCost += it.cost; bought.push(k);
-      if (it.perm) items.add(k);
-    });
-    const has = k => bought.includes(k);
     // 특별 제안
     let took = false, offerNote = null, dm = 1, costMul = 1, noAd = false, priceMul = 1;
     if (offer && d.offer) {
@@ -275,34 +313,43 @@ function computeRound(players, decisions, eventId, roundNo, offerId, twistId, rn
     }
     if (p.last && p.last.goodwill) dm *= 1.25;
     if (has('magnet')) dm *= 1.25;
-    const rent = items.has('kiosk') ? 20000 : CFG.RENT;
+    if (has('influencer')) dm *= 1.5;
+    if (items.has('mascot')) dm *= 1.1;
+    let rent = (items.has('kiosk') ? 20000 : CFG.RENT) + (slotCount - 1) * SLOT_RENT;
+    if (twist && twist.id === 'rent' && !items.has('kiosk')) rent += 30000;
     cash -= rent;
     const ad = noAd ? 0 : Math.min(d.ad, Math.max(0, cash)); cash -= ad;
-    const uc = Math.round(unitCostOf(menu, q, ev) * costMul);
-    const qty = Math.min(d.qty, Math.floor(Math.max(0, cash) / uc));
-    cash -= qty * uc;
-    // 냉동고 재고 (같은 메뉴일 때만)
-    let carry = 0;
-    if (p.last && (p.last.items || []).includes('freezer') && p.last.menu === menu) carry = Math.min(100, p.last.leftover || 0);
-    return { p, d, cash, loan, q, menu, switched, borrow, repay, upgraded, fest, ad, uc, qty, carry, took, offerNote, dm, priceMul,
-      items, bought, itemCost, rent, target: has('flyer') ? d.target : null, shield: has('shield'), charm: has('charm') };
+    // 냉동고 재고 (같은 메뉴만, 합계 최대 100개)
+    const prevLines = (p.last && p.last.lines) || [];
+    const hadFreezer = p.last && (p.last.items || []).includes('freezer');
+    let carryLeft = 100;
+    const L = lines.map(l => {
+      const uc = Math.round(unitCostOf(l.menu, q, ev) * costMul);
+      const qty = Math.min(l.qty, Math.floor(Math.max(0, cash) / uc));
+      cash -= qty * uc;
+      let carry = 0;
+      if (hadFreezer) { const pl = prevLines.find(x => x.menu === l.menu); if (pl) { carry = Math.min(carryLeft, pl.leftover || 0); carryLeft -= carry; } }
+      return { menu: l.menu, listPrice: l.price, price: Math.round(l.price * priceMul), qty, carry, uc };
+    });
+    return { p, d, cash, loan, q, lines: L, slotCount, switched, switchCost, borrow, repay, upgraded, fest, ad, took, offerNote, dm,
+      items, bought, itemSpend, rent, target: has('flyer') ? d.target : null, shield: has('shield'), charm: has('charm'),
+      spy: has('spy'), crystal: has('crystal'), roulette: has('roulette') };
   });
   const byId = Object.fromEntries(st.map(s => [s.p.id, s]));
 
-  // 정전: 냉동고 재고 녹음
-  if (twist && twist.id === 'storm') st.forEach(s => { s.melted = s.carry; s.carry = 0; });
+  if (twist && twist.id === 'storm') st.forEach(s => { s.melted = 0; s.lines.forEach(l => { s.melted += l.carry; l.carry = 0; }); });
 
   // 전단지 공세
   st.forEach(s => { s.attacks = 0; s.blocked = 0; });
   st.forEach(s => { if (!s.target) return; const t = byId[s.target]; if (!t) return; if (t.shield) { t.blocked++; s.flyerBlocked = true; } else t.attacks++; });
 
-  // 축제(반 전체)
+  // 축제
   const contributors = st.filter(s => s.fest).length;
   const festRate = isFest && N ? contributors / N : 0;
   const festSuccess = isFest && festRate >= CFG.FEST_TH;
   const fb = festSuccess ? CFG.FEST_BOOST : 1;
 
-  // 행운 카드 (부적은 확률 3배 + 불운 방지)
+  // 행운 카드
   const k = N ? Math.max(1, Math.round(N * 0.15)) : 0;
   const pool = st.map((s, i) => ({ i, w: s.charm ? 3 : 1 }));
   for (let n = 0; n < k && pool.length; n++) {
@@ -314,40 +361,50 @@ function computeRound(players, decisions, eventId, roundNo, offerId, twistId, rn
     s.luck = cards[Math.floor(rnd() * cards.length)];
   }
 
-  // 수요
+  // 수요 (메뉴 줄마다)
+  const allLines = [];
   st.forEach(s => {
-    const m = MENUS[s.menu];
-    const mm = (ev.mult && ev.mult[s.menu]) || 1;
-    s.price = Math.round(s.d.price * s.priceMul);
-    const pf = Math.pow(m.ref / s.d.price, elastic);
     const af = 1 + 0.45 * Math.log(1 + s.ad / 30000) * adBoost;
     const qf = 1 + 0.15 * s.q * qualBoost;
-    const noise = 0.92 + rnd() * 0.16;
-    s.raw = CFG.BASE * pf * af * qf * all * mm * fb * noise;
+    s.lines.forEach((l, i) => {
+      const m = MENUS[l.menu], mm = (ev.mult && ev.mult[l.menu]) || 1;
+      const pf = Math.pow(m.ref / l.listPrice, elastic);
+      const noise = 0.92 + rnd() * 0.16;
+      const slotF = i === 0 ? 1 : 0.7;
+      l.raw = CFG.BASE * pf * af * qf * all * mm * fb * noise * slotF;
+      allLines.push(l);
+    });
   });
   const menuCount = {};
-  st.forEach(s => { menuCount[s.menu] = (menuCount[s.menu] || 0) + 1; });
+  allLines.forEach(l => { menuCount[l.menu] = (menuCount[l.menu] || 0) + 1; });
   Object.keys(menuCount).forEach(menu => {
-    const group = st.filter(s => s.menu === menu);
+    const group = allLines.filter(l => l.menu === menu);
     const mm = (ev.mult && ev.mult[menu]) || 1;
     const cap = (100 * N / 5 + 45 * group.length) * all * mm * fb;
-    const sum = group.reduce((a, s) => a + s.raw, 0);
+    const sum = group.reduce((a, l) => a + l.raw, 0);
     const f = sum > cap ? cap / sum : 1;
-    group.forEach(s => { s.capped = f < 1 && group.length > 1; s.raw *= f; });
+    group.forEach(l => { l.capped = f < 1 && group.length > 1; l.raw *= f; });
   });
 
   const results = st.map(s => {
-    let stock = s.qty + s.carry, spoiled = 0, lm = s.dm;
-    if (s.luck) { if (s.luck.spoil) { spoiled = Math.round(stock * s.luck.spoil); stock -= spoiled; } if (s.luck.mult) lm *= s.luck.mult; }
+    let lm = s.dm;
+    if (s.luck && s.luck.mult) lm *= s.luck.mult;
     if (s.attacks) lm *= Math.max(0.4, Math.pow(0.75, s.attacks));
-    const demand = Math.max(0, Math.round(s.raw * lm));
-    const sales = Math.min(demand, stock);
-    const revenue = sales * s.price;
-    let cash = s.cash + revenue;
+    const T = { qty: 0, carry: 0, stock: 0, spoiled: 0, demand: 0, sales: 0, leftover: 0, missed: 0, revenue: 0, goods: 0 };
+    const lines = s.lines.map(l => {
+      let stock = l.qty + l.carry, spoiled = 0;
+      if (s.luck && s.luck.spoil) { spoiled = Math.round(stock * s.luck.spoil); stock -= spoiled; }
+      const demand = Math.max(0, Math.round(l.raw * lm));
+      const sales = Math.min(demand, stock);
+      const o = { menu: l.menu, price: l.price, listPrice: l.listPrice, qty: l.qty, carry: l.carry, spoiled, demand, sales,
+        leftover: stock - sales, missed: Math.max(0, demand - stock), unitCost: l.uc, revenue: sales * l.price, goods: l.qty * l.uc, capped: !!l.capped };
+      Object.keys(T).forEach(k => { if (k in o) T[k] += o[k]; });
+      return o;
+    });
+    let cash = s.cash + T.revenue;
     const interest = Math.round(s.loan * rate);
-    const goods = s.qty * s.uc;
     const offerCost = s.took && offer && offer.id !== 'investor' && offer.id !== 'copurchase' ? offer.cost : 0;
-    let pre = revenue - goods - s.ad - s.rent - interest - (s.fest ? CFG.FEST_COST : 0) - (s.switched ? CFG.SWITCH_COST : 0) - offerCost - s.itemCost;
+    let pre = T.revenue - T.goods - s.ad - s.rent - interest - (s.fest ? CFG.FEST_COST : 0) - s.switchCost - offerCost - s.itemSpend;
     let extra = 0, offerNote = s.offerNote;
     if (s.took && offer) {
       if (offer.id === 'investor') { const share = pre > 0 ? Math.round(pre * 0.5) : 0; extra = 300000 - share; offerNote = `🤵 30만원 받고 이익의 절반 ${won(share)} 지급`; }
@@ -360,20 +417,23 @@ function computeRound(players, decisions, eventId, roundNo, offerId, twistId, rn
     }
     if (s.took && offer && offer.id === 'investor') cash -= (300000 - extra); else cash += extra;
     pre += extra;
+    let rouletteWin = null;
+    if (s.roulette) { const r = rnd(); rouletteWin = r < 0.45 ? 0 : r < 0.8 ? 100000 : r < 0.95 ? 200000 : 500000; cash += rouletteWin; pre += rouletteWin; }
     const tax = pre > 0 ? Math.round(pre * CFG.TAX) : 0;
     cash -= interest + tax;
     const profit = pre - tax;
+    const first = lines[0];
     return {
-      id: s.p.id, cash, loan: s.loan, quality: s.q, menu: s.menu,
+      id: s.p.id, cash, loan: s.loan, quality: s.q, menu: first.menu,
       last: {
-        round: roundNo, eventId, offerId: offerId || null, twistId: twistId || null, menu: s.menu, switched: s.switched,
-        price: s.price, listPrice: s.d.price, qty: s.qty, carry: s.carry, melted: s.melted || 0, demand, sales,
-        leftover: stock - sales, spoiled, missed: Math.max(0, demand - stock), unitCost: s.uc,
-        revenue, goods, ad: s.ad, rent: s.rent, interest, tax, profit, itemCost: s.itemCost, bought: s.bought, items: [...s.items],
-        attacks: s.attacks, blocked: s.blocked, flyerBlocked: !!s.flyerBlocked,
+        round: roundNo, eventId, offerId: offerId || null, twistId: twistId || null,
+        lines, slots: lines.map(l => l.menu), slotCount: s.slotCount, menu: first.menu, price: first.price, listPrice: first.listPrice,
+        switched: s.switched, switchCost: s.switchCost, ...T, melted: s.melted || 0, unitCost: first.unitCost,
+        ad: s.ad, rent: s.rent, interest, tax, profit, itemCost: s.itemSpend, bought: s.bought, items: [...s.items],
+        attacks: s.attacks, blocked: s.blocked, flyerBlocked: !!s.flyerBlocked, rouletteWin, crystal: s.crystal, spyOn: s.spy,
         upgraded: s.upgraded, fest: s.fest, borrow: s.borrow, repay: s.repay, emergency: 0,
         offer: s.took, offerNote, offerCost, offerExtra: extra, goodwill: !!(s.took && offer && offer.id === 'donation'),
-        luck: s.luck ? s.luck.id : null, auto: s.d.auto, capped: !!s.capped,
+        luck: s.luck ? s.luck.id : null, auto: s.d.auto, capped: lines.some(l => l.capped),
         prevRank: s.p.last ? s.p.last.rank : null, twistGain: 0,
       },
     };
@@ -387,13 +447,14 @@ function computeRound(players, decisions, eventId, roundNo, offerId, twistId, rn
     const t = twist.id;
     if (t === 'taxaudit') results.slice().sort((a, b) => net(b) - net(a)).slice(0, 3).forEach(r => gain(r, -Math.round(Math.max(0, r.cash) * 0.1)));
     if (t === 'robinhood' && N > 1) { const s2 = results.slice().sort((a, b) => net(b) - net(a)); const amt = Math.min(100000, Math.max(0, s2[0].cash)); gain(s2[0], -amt); gain(s2[N - 1], amt); }
-    if (t === 'shopper') results.filter(r => r.last.qty + r.last.carry > 0).sort((a, b) => (b.last.sales / (b.last.qty + b.last.carry + b.last.spoiled)) - (a.last.sales / (a.last.qty + a.last.carry + a.last.spoiled)) || b.last.sales - a.last.sales).slice(0, 3).forEach(r => gain(r, 100000));
+    if (t === 'shopper') results.filter(r => r.last.qty + r.last.carry > 0).sort((a, b) => (b.last.sales / (b.last.qty + b.last.carry)) - (a.last.sales / (a.last.qty + a.last.carry)) || b.last.sales - a.last.sales).slice(0, 3).forEach(r => gain(r, 100000));
     if (t === 'cheap') results.filter(r => r.last.sales > 0).sort((a, b) => a.last.price / MENUS[a.menu].ref - b.last.price / MENUS[b.menu].ref).slice(0, 3).forEach(r => gain(r, 80000));
     if (t === 'grant') results.forEach(r => { r.cash += 50000; r.last.twistGain += 50000; });
     if (t === 'dice') shuffle(results, rnd).slice(0, 3).forEach(r => gain(r, r.last.profit));
     if (t === 'storm') results.forEach(r => { r.cash -= 20000; r.last.twistGain -= 20000; });
+    if (t === 'variety') results.forEach(r => { const n = r.last.lines.length; if (n >= 2) gain(r, n >= 3 ? 100000 : 50000); });
+    if (t === 'rent') results.forEach(r => { if (!(r.last.items || []).includes('kiosk')) r.last.twistGain -= 0; });
   }
-  // 긴급 대출 처리 + 순위
   results.forEach(r => { if (r.cash < 0) { r.last.emergency = -r.cash; r.loan += -r.cash; r.cash = 0; } });
   const rankAll = () => results.slice().sort((a, b) => net(b) - net(a)).forEach((r, i) => { r.last.rank = i + 1; r.last.of = N; });
   rankAll();
@@ -405,13 +466,18 @@ function computeRound(players, decisions, eventId, roundNo, offerId, twistId, rn
   results.forEach(r => { r.last.cash = r.cash; r.last.loan = r.loan; r.last.net = net(r); r.last.profit += r.last.twistGain; });
 
   const P = Object.fromEntries(players.map(p => [p.id, p]));
-  const mini = r => ({ id: r.id, nickname: P[r.id].nickname, shop: P[r.id].shop, menu: r.menu });
+  const emoOf = r => r.last.lines.map(l => MENUS[l.menu].emoji).join('');
+  const mini = r => ({ id: r.id, nickname: P[r.id].nickname, shop: P[r.id].shop, menu: r.menu, emo: emoOf(r) });
+  // 산업 스파이
+  const ranked = results.slice().sort((a, b) => a.last.rank - b.last.rank);
+  results.forEach(r => { if (!r.last.spyOn) return; const top = ranked.find(x => x.id !== r.id); if (top) r.last.spy = { ...mini(top), rank: top.last.rank, ad: top.last.ad, lines: top.last.lines.map(l => ({ menu: l.menu, price: l.listPrice, qty: l.qty, sales: l.sales })), items: top.last.items }; });
+
   const menuStats = {};
   Object.keys(MENUS).forEach(mk => {
-    const g = results.filter(r => r.menu === mk);
+    const g = results.flatMap(r => r.last.lines.filter(l => l.menu === mk));
     if (!g.length) return;
-    const avg = f => Math.round(g.reduce((a, r) => a + f(r), 0) / g.length);
-    menuStats[mk] = { n: g.length, avgPrice: avg(r => r.last.price), avgSales: avg(r => r.last.sales), avgDemand: avg(r => r.last.demand), avgProfit: avg(r => r.last.profit) };
+    const avg = f => Math.round(g.reduce((a, l) => a + f(l), 0) / g.length);
+    menuStats[mk] = { n: g.length, avgPrice: avg(l => l.price), avgSales: avg(l => l.sales), avgDemand: avg(l => l.demand), avgProfit: avg(l => l.revenue - l.goods) };
   });
   const sortedP = results.slice().sort((a, b) => b.last.profit - a.last.profit);
   const tookN = results.filter(r => r.last.offer).length;
@@ -421,16 +487,18 @@ function computeRound(players, decisions, eventId, roundNo, offerId, twistId, rn
     round: roundNo, eventId, offerId: offerId || null, twistId: twistId || null,
     offerStat: offer ? { took: tookN, rate: N ? Math.round(tookN / N * 100) : 0,
       hits: results.filter(r => r.last.offer && /대박|진짜|당첨/.test(r.last.offerNote || '')).slice(0, 6).map(r => ({ ...mini(r), note: r.last.offerNote })) } : null,
-    twist: twist ? { winners: twist.id === 'grant' || twist.id === 'storm' ? [] : winners.map(w => ({ ...mini(results.find(r => r.id === w.id)), amt: w.amt })) } : null,
+    twist: twist ? { winners: ['grant', 'storm', 'rent'].includes(twist.id) ? [] : winners.slice(0, 12).map(w => ({ ...mini(results.find(r => r.id === w.id)), amt: w.amt })), count: winners.length } : null,
     festival: isFest ? { rate: Math.round(festRate * 100), success: festSuccess, n: contributors } : null,
     luck: results.filter(r => r.last.luck).map(r => ({ ...mini(r), luck: r.last.luck })),
+    roulette: results.filter(r => r.last.rouletteWin != null).map(r => ({ ...mini(r), win: r.last.rouletteWin })).sort((a, b) => b.win - a.win),
     flyers: { total: st.filter(s => s.target).length, blocked: st.filter(s => s.flyerBlocked).length,
       most: mostAttacked ? { ...mini(mostAttacked), n: mostAttacked.last.attacks + mostAttacked.last.blocked, blocked: mostAttacked.last.blocked } : null },
     items: itemCount,
+    slots: { 1: results.filter(r => r.last.slotCount === 1).length, 2: results.filter(r => r.last.slotCount === 2).length, 3: results.filter(r => r.last.slotCount === 3).length },
     top: sortedP.slice(0, 5).map(r => ({ ...mini(r), profit: r.last.profit })),
     worst: N > 5 ? { ...mini(sortedP[N - 1]), profit: sortedP[N - 1].last.profit } : null,
     switched: results.filter(r => r.last.switched).length,
-    ranking: results.slice().sort((a, b) => a.last.rank - b.last.rank).map(r => ({ ...mini(r), net: r.last.net, rank: r.last.rank, prev: r.last.prevRank })),
+    ranking: ranked.map(r => ({ ...mini(r), net: r.last.net, rank: r.last.rank, prev: r.last.prevRank })),
     menuStats,
     avgNet: N ? Math.round(results.reduce((a, r) => a + r.last.net, 0) / N) : 0,
     avgProfit: N ? Math.round(results.reduce((a, r) => a + r.last.profit, 0) / N) : 0,
@@ -462,12 +530,13 @@ function computeBadges(players) {
   if (comeback) { const h = H(comeback); add(comeback, '🚀', '역전왕', `${h[0].rank}위 → ${h[h.length - 1].rank}위`); }
   const lucky = best(p => H(p).filter(h => h.luck && LUCK.find(c => c.id === h.luck)?.good).length); add(lucky, '🍀', '행운아', '행운 카드 최다');
   const safe = best(p => (p.loan === 0 && H(p).every(h => !h.borrow && !h.emergency)) ? (p.cash + 1) : 0); add(safe, '🛡️', '무차입 경영', '대출 없이 ' + won(safe ? safe.cash : 0));
+  const multi = best(p => H(p).reduce((a, h) => a + ((h.lines || []).length > 1 ? (h.lines || []).length : 0), 0)); if (multi) add(multi, '🍱', '메뉴 부자', '최대 ' + Math.max(...H(multi).map(h => (h.lines || []).length)) + '개 메뉴 운영');
   const coll = best(p => H(p).reduce((a, h) => a + ((h.bought || []).length), 0)); if (coll) add(coll, '🛒', '쇼핑왕', '아이템 ' + H(coll).reduce((a, h) => a + ((h.bought || []).length), 0) + '개 구매');
   const tank = best(p => H(p).reduce((a, h) => a + (h.attacks || 0) + (h.blocked || 0), 0)); if (tank) add(tank, '📌', '최다 견제 대상', '전단지 ' + H(tank).reduce((a, h) => a + (h.attacks || 0) + (h.blocked || 0), 0) + '번');
   return out;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { ITEMS, TWISTS, pickTwist, CFG, MENUS, EVENTS, LUCK, OFFERS, pickOfferOrder, computeRound, computeBadges, pickEventOrder, unitCostOf, won };
+if (typeof module !== 'undefined' && module.exports) module.exports = { SLOT_RENT, ITEMS, ITEM_CATS, MAX_SLOTS, itemCost, slotsOf, TWISTS, pickTwist, CFG, MENUS, EVENTS, LUCK, OFFERS, pickOfferOrder, computeRound, computeBadges, pickEventOrder, unitCostOf, won };
 
 </script>
 <script>
@@ -489,6 +558,7 @@ let pollTimer = null;
 function stopPoll() { if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
 const MEDAL = ['🥇', '🥈', '🥉'];
 const who = x => esc(x.nickname);
+const em = x => x.emo || MENUS[x.menu].emoji;
 const arrow = (prev, now) => !prev ? '' : prev > now ? `<span class="plus">▲${prev - now}</span>` : prev < now ? `<span class="minus">▼${now - prev}</span>` : '<span class="muted">-</span>';
 
 function eventEffects(ev) {
@@ -519,9 +589,10 @@ const RULES = `
 <li>매달 뉴스를 보고 <b>판매 가격 · 준비 수량 · 광고비</b>를 정해요.</li>
 <li>가격이 비싸면 손님이 줄고, 너무 싸면 남는 게 없어요. 남은 재료는 <b>모두 버려요</b>. 모자라면 손님을 놓쳐요.</li>
 <li>같은 메뉴를 고른 가게가 많으면 손님을 <b>나눠 가져요</b>. 🔄 <b>메뉴 변경</b>(10만원)으로 뉴스에 맞춰 갈아탈 수 있어요!</li>
+<li>🚚 <b>트럭 확장</b>을 사면 메뉴 칸이 늘어나요(최대 3칸). 메뉴마다 가격과 수량을 따로 정해요. 칸마다 매달 운영비 2만원!</li>
 <li>🎁 매달 <b>특별 제안</b>이 하나씩 와요. TV 출연, 투자자, 복권… 받을지 말지는 사장님 마음!</li>
-<li>🛒 <b>아이템 상점</b>: 손님 자석, 행운 부적, 라이벌 전단지 공세(익명!), 방어막, 냉동고, 무인 키오스크.</li>
-<li>⚡ 정산 때마다 <b>돌발 사건</b>이 터져요. 세무조사, 로빈후드, 미스터리 쇼퍼… 1등도 안심할 수 없어요!</li>
+<li>🛒 <b>아이템 상점</b>: 영구 설비(트럭 확장·냉동고·키오스크·마스코트), 이번 달 효과(자석·인플루언서·행운 부적), 견제·정보(전단지 공세·방어막·산업 스파이·수정구슬), 운(황금 룰렛)!</li>
+<li>⚡ 정산 때마다 <b>돌발 사건</b>이 터져요. 세무조사, 로빈후드, 미스터리 쇼퍼, 임대료 인상… 1등도 안심할 수 없어요!</li>
 <li>매달 임대료 5만원, 이익의 10%는 세금으로 나가요.</li>
 <li>🏦 <b>대출</b>: 최대 100만원. 매달 대출 잔액의 5% 이자가 나가요.</li>
 <li>⭐ <b>설비 투자</b>(20만원): 손님 +15%, 대신 원가 +200원. 최대 3단계.</li>
@@ -622,8 +693,9 @@ async function sTick() {
 }
 function myHeader() {
   const me = S.me, m = MENUS[me.menu];
+  const sl = slotsOf(me);
   return `<div class="card" style="padding:14px">
-    <div class="row"><div style="font-size:40px">${m.emoji}</div><div class="grow"><div style="font-weight:900;font-size:19px">${esc(me.shop)}</div><div class="muted" style="font-size:13px">${me.num}번 ${esc(me.nickname)} 사장님 · ${m.name}${me.quality ? ' · ' + '⭐'.repeat(me.quality) : ''}</div></div></div>
+    <div class="row"><div style="font-size:${sl.length > 1 ? 28 : 40}px">${sl.map(k => MENUS[k].emoji).join('')}</div><div class="grow"><div style="font-weight:900;font-size:19px">${esc(me.shop)}</div><div class="muted" style="font-size:13px">${me.num}번 ${esc(me.nickname)} 사장님 · ${sl.map(k => MENUS[k].name).join('·')}${me.quality ? ' · ' + '⭐'.repeat(me.quality) : ''}</div></div></div>
     <div class="grid g3" style="margin-top:10px">
       <div class="stat"><div class="k">💵 현금</div><div class="v">${man(me.cash)}</div></div>
       <div class="stat"><div class="k">🏦 대출</div><div class="v">${man(me.loan)}</div></div>
@@ -641,46 +713,69 @@ function sDecide() {
   const offer = offerById((g.offer_order || [])[g.round - 1]);
   const isFest = CFG.FEST_ROUNDS.includes(g.round);
   const last = me.last;
-  if (!S.draft) {
-    const m0 = MENUS[me.menu];
-    S.draft = { price: last && last.menu === me.menu ? last.listPrice || last.price : m0.ref, qty: last ? Math.min(CFG.QTY_MAX, Math.max(10, last.demand)) : 100, ad: 0, borrow: 0, repay: 0, upgrade: false, festival: false, offer: false, menu: me.menu };
-  }
-  if (!S.draft.menu) S.draft.menu = me.menu;
-  if (!Array.isArray(S.draft.items)) S.draft.items = [];
   const owned = (last && last.items) || [];
-  if (!S.rivals) sb.from('bl_players').select('id,shop,nickname,menu').eq('game_id', g.id).then(({ data }) => { S.rivals = data || []; if (S.game.status === 'deciding' && $('#target')) { const y = scrollY; sDecide(); scrollTo(0, y); } });
+  const prevSlots = slotsOf(me);
+  const slotCount = (last && last.slotCount) || 1;
+  if (!S.draft) {
+    const lines = last && last.lines ? last.lines.map(l => ({ menu: l.menu, price: l.listPrice || l.price, qty: Math.min(CFG.QTY_MAX, Math.max(10, l.demand)) }))
+      : [{ menu: me.menu, price: MENUS[me.menu].ref, qty: 100 }];
+    S.draft = { lines, ad: 0, borrow: 0, repay: 0, upgrade: false, festival: false, offer: false, items: [], target: null };
+  }
+  const d = S.draft;
+  if (!Array.isArray(d.items)) d.items = [];
+  if (!Array.isArray(d.lines)) d.lines = [{ menu: d.menu || me.menu, price: d.price || MENUS[me.menu].ref, qty: d.qty || 100 }];
+  const maxLines = Math.min(MAX_SLOTS, slotCount + (d.items.includes('expand') && slotCount < MAX_SLOTS ? 1 : 0));
+  while (d.lines.length < maxLines) { const m = Object.keys(MENUS).find(k => !d.lines.some(l => l.menu === k)); d.lines.push({ menu: m, price: MENUS[m].ref, qty: 60 }); }
+  if (d.lines.length > maxLines) d.lines = d.lines.slice(0, maxLines);
+  if (!S.rivals) sb.from('bl_players').select('id,shop,nickname,menu').eq('game_id', g.id).then(({ data }) => { S.rivals = data || []; if (S.game.status === 'deciding' && $('#target')) rerender(); });
   const ms = g.reveal && g.reveal.menuStats || {};
-  const hint = last ? `<div class="stat" style="margin-bottom:12px;font-size:14px;line-height:1.6">📊 <b>지난달 내 기록</b><br>${MENUS[last.menu].emoji} 가격 ${last.price.toLocaleString()}원 · 준비 ${last.qty}개 → 손님 <b>${last.demand}명</b>, 판매 ${last.sales}개${last.leftover ? ` · <span class="minus">버림 ${last.leftover}개</span>` : ''}${last.missed ? ` · <span class="minus">놓친 손님 ${last.missed}명</span>` : ''}</div>` : `<div class="stat" style="margin-bottom:12px;font-size:14px">💡 첫 달이에요! 가게 하나에 한 달 손님은 보통 100명 안팎이에요.</div>`;
+  const prevLine = m => last && last.lines ? last.lines.find(l => l.menu === m) : null;
   const adOpts = [0, 10000, 30000, 50000, 100000, 200000];
   const borrowOpts = [0, 100000, 300000, 500000];
   const canBorrow = Math.max(0, CFG.LOAN_MAX - me.loan);
+  const rerender = () => { const y = scrollY; sDecide(); scrollTo(0, y); };
+
+  const lineCard = (l, i) => {
+    const pl = prevLine(l.menu);
+    const isNew = i >= slotCount;
+    const changed = !isNew && prevSlots[i] && l.menu !== prevSlots[i];
+    return `<div class="line">
+      <div class="row" style="margin-bottom:6px"><b class="grow">${i + 1}번 칸 ${isNew ? '<span class="chip up" style="font-size:11px">새 칸!</span>' : ''}${changed ? '<span class="chip down" style="font-size:11px">메뉴 변경 10만원</span>' : ''}</b></div>
+      <div class="menuPick sm">${Object.entries(MENUS).map(([k, m]) => { const used = d.lines.some((x, j) => j !== i && x.menu === k); return `<button data-line="${i}" data-k="${k}" class="${l.menu === k ? 'on' : ''}" ${used ? 'disabled' : ''}><span class="e">${m.emoji}</span>${m.name}<br><span class="muted" style="font-weight:600;font-size:10px">${ms[k] ? `${ms[k].n}곳·${ms[k].avgDemand}명` : ''}</span></button>`; }).join('')}</div>
+      ${pl ? `<div class="muted" style="font-size:12px;margin:6px 0">지난달: ${pl.listPrice.toLocaleString()}원 · 준비 ${pl.qty} → 손님 <b>${pl.demand}</b>명 · 판매 ${pl.sales}${pl.leftover ? ` · <span class="minus">남음 ${pl.leftover}</span>` : ''}${pl.missed ? ` · <span class="minus">놓침 ${pl.missed}</span>` : ''}</div>` : `<div class="muted" style="font-size:12px;margin:6px 0">${MENUS[l.menu].name} 보통 ${MENUS[l.menu].ref.toLocaleString()}원 안팎 · 원가 ${MENUS[l.menu].cost.toLocaleString()}원</div>`}
+      <div class="grid g2" style="gap:8px">
+        <div><div class="k">🏷️ 가격</div><div class="stepper sm"><button data-line="${i}" data-f="price" data-d="-100">−</button><input data-line="${i}" data-f="price" type="number" inputmode="numeric" value="${l.price}"><button data-line="${i}" data-f="price" data-d="100">+</button></div></div>
+        <div><div class="k">📦 수량 <span class="muted" data-uc="${i}"></span></div><div class="stepper sm"><button data-line="${i}" data-f="qty" data-d="-10">−</button><input data-line="${i}" data-f="qty" type="number" inputmode="numeric" value="${l.qty}"><button data-line="${i}" data-f="qty" data-d="10">+</button></div></div>
+      </div>
+      ${pl ? `<button class="btn white sm" style="margin-top:8px" data-same="${i}">📋 지난달 손님 수(${pl.demand}개)만큼 준비</button>` : ''}
+    </div>`;
+  };
+  const cats = {};
+  Object.entries(ITEMS).forEach(([k, it]) => { if (k === 'expand' ? slotCount >= MAX_SLOTS : (it.perm && owned.includes(k))) return; (cats[it.cat] ||= []).push([k, it]); });
+  const itemHTML = Object.entries(cats).map(([c, list]) => `<div class="muted" style="font-weight:800;font-size:13px;margin:10px 0 4px">${ITEM_CATS[c]}</div><div class="grid">${list.map(([k, it]) => `<div class="item ${d.items.includes(k) ? 'on' : ''}" data-k="${k}"><div class="ie">${it.emoji}</div><div class="grow"><b>${it.name}</b> <span class="muted">${man(itemCost(k, slotCount))}</span>${it.perm ? ' <span class="chip" style="font-size:11px;padding:1px 6px">영구</span>' : ''}<div style="font-size:12px" class="muted">${it.desc}</div>
+    ${it.target ? `<select id="target" style="margin-top:6px;font-size:14px;padding:8px" onclick="event.stopPropagation()"><option value="">공격할 가게 고르기</option>${(S.rivals || []).filter(r => r.id !== me.id).map(r => `<option value="${r.id}" ${d.target === r.id ? 'selected' : ''}>${em(r)} ${esc(r.shop)} (${esc(r.nickname)})</option>`).join('')}</select>` : ''}</div></div>`).join('')}</div>`).join('');
+
   app.innerHTML = `<div class="brand">🚚 창업 리그 <small>${esc(g.class_name)} · ${g.round}월</small></div>
   ${eventCard(ev, g.round, g.total_rounds)}
   ${myHeader()}
   <div class="card">
     <h2>📝 ${g.round}월 운영 계획</h2>
-    ${last ? `<div class="stat" style="margin-bottom:12px;font-size:15px">🏆 현재 순위 <b>${last.rank}위</b> / ${last.of}명 ${arrow(last.prevRank, last.rank)}</div>` : ''}
-    ${hint}
+    ${last ? `<div class="stat" style="margin-bottom:12px;font-size:15px">🏆 현재 순위 <b>${last.rank}위</b> / ${last.of}명 ${arrow(last.prevRank, last.rank)}</div>` : `<div class="stat" style="margin-bottom:12px;font-size:14px">💡 첫 달이에요! 메뉴 하나에 한 달 손님은 보통 100명 안팎이에요.</div>`}
     ${last && last.goodwill ? `<div class="stat" style="margin-bottom:12px;background:#ffe9f2">💝 지난달 기부 덕분에 이번 달 손님 +25%!</div>` : ''}
-    <label>🍽️ 이번 달 메뉴 <span class="muted">(바꾸면 10만원 · 지난달 학년 전체 가게 수/평균 손님)</span></label>
-    <div class="menuPick" id="menu">${Object.entries(MENUS).map(([k, m]) => `<button data-k="${k}" class="${S.draft.menu === k ? 'on' : ''}"><span class="e">${m.emoji}</span>${m.name}<br><span class="muted" style="font-weight:600;font-size:11px">${ms[k] ? `${ms[k].n}곳 · ${ms[k].avgDemand}명` : (last ? '0곳' : '')}${k === me.menu ? '<br>현재' : ''}</span></button>`).join('')}</div>
-    <label>🏷️ 판매 가격 (1개) <span class="muted" id="refp"></span></label>
-    <div class="stepper"><button data-s="price" data-d="-500">−</button><button data-s="price" data-d="-100" style="font-size:14px">-100</button><input id="price" type="number" inputmode="numeric" value="${S.draft.price}"><button data-s="price" data-d="100" style="font-size:14px">+100</button><button data-s="price" data-d="500">+</button></div>
-    <label>📦 준비할 수량 <span class="muted">(1개 원가 <b id="uc"></b>)</span></label>
-    <div class="stepper"><button data-s="qty" data-d="-50">−</button><button data-s="qty" data-d="-10" style="font-size:14px">-10</button><input id="qty" type="number" inputmode="numeric" value="${S.draft.qty}"><button data-s="qty" data-d="10" style="font-size:14px">+10</button><button data-s="qty" data-d="50">+</button></div>
-    <label>📣 광고비</label>
-    <div class="chips" id="ad">${adOpts.map(v => `<button data-v="${v}" class="${S.draft.ad === v ? 'on' : ''}">${v ? man(v) : '안 함'}</button>`).join('')}</div>
-    ${offer ? `<div style="height:14px"></div>${offerCard(offer)}<div class="toggle ${S.draft.offer ? 'on' : ''}" id="offer"><b>${offer.emoji} 제안 받아들이기${offer.cost ? ` (${man(offer.cost)})` : ''}</b><div class="sw"></div></div>` : ''}
-    <div class="shop"><b>🛒 아이템 상점</b>${owned.length ? `<div class="muted" style="font-size:13px;margin-top:4px">보유 중: ${owned.map(k => ITEMS[k].emoji + ' ' + ITEMS[k].name).join(', ')}</div>` : ''}
-      <div class="grid" style="margin-top:8px">${Object.entries(ITEMS).filter(([k, it]) => !(it.perm && owned.includes(k))).map(([k, it]) => `<div class="item ${S.draft.items.includes(k) ? 'on' : ''}" data-k="${k}"><div class="ie">${it.emoji}</div><div class="grow"><b>${it.name}</b> <span class="muted">${man(it.cost)}</span>${it.perm ? ' <span class="chip" style="font-size:11px;padding:1px 6px">영구</span>' : ''}<div style="font-size:12px" class="muted">${it.desc}</div>
-        ${it.target ? `<select id="target" style="margin-top:6px;font-size:14px;padding:8px" onclick="event.stopPropagation()"><option value="">공격할 가게 고르기</option>${(S.rivals || []).filter(r => r.id !== me.id).map(r => `<option value="${r.id}" ${S.draft.target === r.id ? 'selected' : ''}>${MENUS[r.menu].emoji} ${esc(r.shop)} (${esc(r.nickname)})</option>`).join('')}</select>` : ''}</div></div>`).join('')}</div></div>
+    ${last && last.crystal && g.event_order[g.round] ? '' : ''}
+    <div class="row"><label class="grow" style="margin:0">🍽️ 메뉴판 <span class="muted">(${d.lines.length}/${MAX_SLOTS}칸${slotCount < MAX_SLOTS ? ' · 🚚 트럭 확장으로 칸 추가' : ''})</span></label></div>
+    ${d.lines.map(lineCard).join('')}
+    <label>📣 광고비 <span class="muted">(모든 메뉴에 적용)</span></label>
+    <div class="chips" id="ad">${adOpts.map(v => `<button data-v="${v}" class="${d.ad === v ? 'on' : ''}">${v ? man(v) : '안 함'}</button>`).join('')}</div>
+    ${offer ? `<div style="height:14px"></div>${offerCard(offer)}<div class="toggle ${d.offer ? 'on' : ''}" id="offer"><b>${offer.emoji} 제안 받아들이기${offer.cost ? ` (${man(offer.cost)})` : ''}</b><div class="sw"></div></div>` : ''}
+    <div class="shop"><b>🛒 아이템 상점</b>${owned.length ? `<div class="muted" style="font-size:13px;margin-top:4px">보유 중: ${owned.map(k => ITEMS[k].emoji + ' ' + ITEMS[k].name).join(', ')}${slotCount > 1 ? ` · 🚚 메뉴 ${slotCount}칸` : ''}</div>` : (slotCount > 1 ? `<div class="muted" style="font-size:13px;margin-top:4px">🚚 메뉴 ${slotCount}칸</div>` : '')}${itemHTML}</div>
     ${isFest ? `<div class="festBox"><b>🎪 반 축제 부스 투표!</b><p style="margin:6px 0;font-size:14px">5만원을 내고 참여할까요? 반 친구 <b>60% 이상</b>이 참여하면 이번 달 <b>모든 가게</b> 손님 +30%! 안 내도 성공하면 혜택은 받아요… 하지만 모두가 그렇게 생각하면?</p>
-      <div class="toggle ${S.draft.festival ? 'on' : ''}" id="fest"><b>🙋 5만원 내고 참여하기</b><div class="sw"></div></div></div>` : ''}
+      <div class="toggle ${d.festival ? 'on' : ''}" id="fest"><b>🙋 5만원 내고 참여하기</b><div class="sw"></div></div></div>` : ''}
     <details style="margin-top:12px"><summary style="font-weight:800;cursor:pointer;padding:6px 0">🏦 대출 · ⭐ 설비 투자 (고급)</summary>
     <label>🏦 대출 <span class="muted">(현재 ${man(me.loan)}, 이자 월 ${Math.round((ev.rate || CFG.RATE) * 100)}%)</span></label>
-    <div class="chips" id="borrow">${borrowOpts.filter(v => v <= canBorrow).map(v => `<button data-v="${v}" class="${S.draft.borrow === v ? 'on' : ''}">${v ? man(v) + ' 빌리기' : '안 빌림'}</button>`).join('')}</div>
-    ${me.loan > 0 ? `<label>💸 대출 갚기</label><div class="chips" id="repay">${[0, 100000, 300000, me.loan].filter((v, i, a) => v <= me.loan && a.indexOf(v) === i).map(v => `<button data-v="${v}" class="${S.draft.repay === v ? 'on' : ''}">${v === 0 ? '안 갚음' : v === me.loan ? '전부 갚기' : man(v)}</button>`).join('')}</div>` : ''}
-    ${me.quality < CFG.QUAL_MAX ? `<div class="toggle ${S.draft.upgrade ? 'on' : ''}" id="upg"><div><b>⭐ 설비 투자 (20만원)</b><br><span class="muted" style="font-size:13px">품질 ${me.quality} → ${me.quality + 1}단계: 손님 +15%, 원가 +200원</span></div><div class="sw"></div></div>` : `<div class="stat" style="margin-top:8px">⭐ 설비 최고 단계 달성!</div>`}
+    <div class="chips" id="borrow">${borrowOpts.filter(v => v <= canBorrow).map(v => `<button data-v="${v}" class="${d.borrow === v ? 'on' : ''}">${v ? man(v) + ' 빌리기' : '안 빌림'}</button>`).join('')}</div>
+    ${me.loan > 0 ? `<label>💸 대출 갚기</label><div class="chips" id="repay">${[0, 100000, 300000, me.loan].filter((v, i, a) => v <= me.loan && a.indexOf(v) === i).map(v => `<button data-v="${v}" class="${d.repay === v ? 'on' : ''}">${v === 0 ? '안 갚음' : v === me.loan ? '전부 갚기' : man(v)}</button>`).join('')}</div>` : ''}
+    ${me.quality < CFG.QUAL_MAX ? `<div class="toggle ${d.upgrade ? 'on' : ''}" id="upg"><div><b>⭐ 설비 투자 (20만원)</b><br><span class="muted" style="font-size:13px">품질 ${me.quality} → ${me.quality + 1}단계: 손님 +15%, 원가 +200원</span></div><div class="sw"></div></div>` : `<div class="stat" style="margin-top:8px">⭐ 설비 최고 단계 달성!</div>`}
     </details>
     <div style="height:14px"></div>
     <div class="preview" id="pv"></div>
@@ -690,13 +785,14 @@ function sDecide() {
   </div>`;
 
   const upd = () => {
-    const d = S.draft;
-    d.price = Math.max(CFG.PRICE_MIN, Math.min(CFG.PRICE_MAX, parseInt($('#price').value) || 0));
-    d.qty = Math.max(0, Math.min(CFG.QTY_MAX, parseInt($('#qty').value) || 0));
+    app.querySelectorAll('input[data-line]').forEach(inp => {
+      const l = d.lines[+inp.dataset.line], f = inp.dataset.f;
+      l[f] = f === 'price' ? Math.max(CFG.PRICE_MIN, Math.min(CFG.PRICE_MAX, parseInt(inp.value) || 0)) : Math.max(0, Math.min(CFG.QTY_MAX, parseInt(inp.value) || 0));
+    });
     let cash = me.cash + Math.min(d.borrow, canBorrow);
     const repay = Math.min(d.repay, me.loan, cash); cash -= repay;
-    const sw = d.menu !== me.menu ? CFG.SWITCH_COST : 0;
-    let q = me.quality + (d.upgrade && me.quality < CFG.QUAL_MAX ? 1 : 0);
+    const sw = d.lines.filter((l, i) => i < slotCount && prevSlots[i] && l.menu !== prevSlots[i]).length * CFG.SWITCH_COST;
+    const q = me.quality + (d.upgrade && me.quality < CFG.QUAL_MAX ? 1 : 0);
     const upgCost = d.upgrade && me.quality < CFG.QUAL_MAX ? CFG.UPG_COST : 0;
     const festCost = isFest && d.festival ? CFG.FEST_COST : 0;
     let offCost = 0, costMul = 1, priceMul = 1, noAd = false;
@@ -705,50 +801,55 @@ function sDecide() {
       if (offer.id === 'copurchase') { costMul = 0.75; noAd = true; }
       if (offer.id === 'coupon') priceMul = 0.7;
     }
-    const itemCost = (d.items || []).reduce((a, k) => a + ((ITEMS[k] && !(ITEMS[k].perm && owned.includes(k))) ? ITEMS[k].cost : 0), 0);
-    offCost += itemCost;
-    const rentNow = owned.includes('kiosk') ? 20000 : CFG.RENT;
+    const itemSpend = d.items.reduce((a, k) => a + (ITEMS[k] ? itemCost(k, slotCount) : 0), 0);
+    const rentNow = (owned.includes('kiosk') ? 20000 : CFG.RENT) + (maxLines - 1) * SLOT_RENT;
     const ad = noAd ? 0 : d.ad;
-    const uc = Math.round(unitCostOf(d.menu, q, ev) * costMul);
-    $('#uc').textContent = uc.toLocaleString() + '원';
-    $('#refp').textContent = `(${MENUS[d.menu].name} 보통 ${MENUS[d.menu].ref.toLocaleString()}원 안팎)`;
-    const goods = d.qty * uc;
-    const fixed = sw + upgCost + festCost + offCost + rentNow + ad;
+    let goods = 0, maxRev = 0; const marg = [];
+    d.lines.forEach((l, i) => {
+      const uc = Math.round(unitCostOf(l.menu, q, ev) * costMul);
+      const el = app.querySelector(`[data-uc="${i}"]`); if (el) el.textContent = `원가 ${uc.toLocaleString()}`;
+      goods += l.qty * uc; maxRev += l.qty * Math.round(l.price * priceMul);
+      marg.push({ l, m: Math.round(l.price * priceMul) - uc });
+    });
+    const fixed = sw + upgCost + festCost + offCost + itemSpend + rentNow + ad;
     const left = cash - fixed - goods;
-    const maxQty = Math.max(0, Math.floor((cash - fixed) / uc));
-    const sell = Math.round(d.price * priceMul);
-    const margin = sell - uc;
     $('#pv').innerHTML = `쓸 수 있는 돈 <b>${man(cash)}</b><br>
-      재료비 ${d.qty}개 × ${uc.toLocaleString()}원 = <b>${man(goods)}</b><br>
-      임대료 ${man(rentNow)}${ad ? ` · 광고 ${man(ad)}` : ''}${sw ? ` · 메뉴 변경 ${man(sw)}` : ''}${upgCost ? ` · 설비 ${man(upgCost)}` : ''}${festCost ? ` · 축제 ${man(festCost)}` : ''}${offCost ? ` · 제안·아이템 ${man(offCost)}` : ''}${noAd && d.ad ? ' <span class="warn">(공동 구매라 광고 불가)</span>' : ''}<br>
-      남는 현금 <b>${man(left)}</b> ${left < 0 ? `<span class="warn">⚠ 돈이 모자라요! 최대 ${maxQty}개까지만 준비돼요</span>` : ''}<br>
-      1개 팔 때마다 <b class="${margin > 0 ? '' : 'warn'}">${margin > 0 ? '+' : ''}${margin.toLocaleString()}원</b>${priceMul < 1 ? ` (쿠폰 할인가 ${sell.toLocaleString()}원)` : ''} ${margin <= 0 ? '<span class="warn">⚠ 팔수록 손해!</span>' : ''} · 다 팔면 매출 ${man(d.qty * sell)}`;
+      재료비 ${d.lines.map(l => MENUS[l.menu].emoji + l.qty).join(' + ')}개 = <b>${man(goods)}</b><br>
+      임대료 ${man(rentNow)}${ad ? ` · 광고 ${man(ad)}` : ''}${sw ? ` · 메뉴 변경 ${man(sw)}` : ''}${upgCost ? ` · 설비 ${man(upgCost)}` : ''}${festCost ? ` · 축제 ${man(festCost)}` : ''}${offCost ? ` · 제안 ${man(offCost)}` : ''}${itemSpend ? ` · 아이템 ${man(itemSpend)}` : ''}${noAd && d.ad ? ' <span class="warn">(공동 구매라 광고 불가)</span>' : ''}<br>
+      남는 현금 <b>${man(left)}</b> ${left < 0 ? `<span class="warn">⚠ 돈이 모자라요! 뒤쪽 칸 수량부터 줄어들어요</span>` : ''}<br>
+      1개당 이익 ${marg.map(x => `${MENUS[x.l.menu].emoji}<b class="${x.m > 0 ? '' : 'warn'}">${x.m > 0 ? '+' : ''}${x.m.toLocaleString()}</b>`).join(' · ')}${marg.some(x => x.m <= 0) ? ' <span class="warn">⚠ 팔수록 손해인 메뉴가 있어요!</span>' : ''}<br>
+      다 팔면 매출 ${man(maxRev)}${priceMul < 1 ? ' (쿠폰 할인가)' : ''}`;
   };
-  app.querySelectorAll('.stepper button').forEach(b => b.onclick = () => { const el = $('#' + b.dataset.s); el.value = Math.max(0, (parseInt(el.value) || 0) + parseInt(b.dataset.d)); upd(); });
-  ['price', 'qty'].forEach(id => $('#' + id).oninput = upd);
-  app.querySelectorAll('#menu button').forEach(b => b.onclick = () => {
-    const k = b.dataset.k; if (k === S.draft.menu) return;
-    S.draft.menu = k; $('#price').value = MENUS[k].ref;
-    app.querySelectorAll('#menu button').forEach(x => x.classList.toggle('on', x === b)); upd();
-    if (k !== me.menu) toast(`${MENUS[k].emoji} ${MENUS[k].name}(으)로 변경! 10만원이 들어요`);
+  app.querySelectorAll('.stepper button').forEach(b => b.onclick = () => { const inp = app.querySelector(`input[data-line="${b.dataset.line}"][data-f="${b.dataset.f}"]`); inp.value = Math.max(0, (parseInt(inp.value) || 0) + parseInt(b.dataset.d)); upd(); });
+  app.querySelectorAll('input[data-line]').forEach(inp => inp.oninput = upd);
+  app.querySelectorAll('[data-same]').forEach(b => b.onclick = () => { const i = +b.dataset.same, pl = prevLine(d.lines[i].menu); if (!pl) return; const inp = app.querySelector(`input[data-line="${i}"][data-f="qty"]`); inp.value = pl.demand; upd(); });
+  app.querySelectorAll('.menuPick button[data-line]').forEach(b => b.onclick = () => {
+    upd();
+    const i = +b.dataset.line, k = b.dataset.k; if (d.lines[i].menu === k) return;
+    const pl = prevLine(k);
+    d.lines[i] = { menu: k, price: pl ? pl.listPrice : MENUS[k].ref, qty: d.lines[i].qty };
+    if (i < slotCount && prevSlots[i] && k !== prevSlots[i]) toast(`${MENUS[k].emoji} ${MENUS[k].name}(으)로 변경! 10만원이 들어요`);
+    rerender();
   });
-  const chipGroup = (id, key) => { const el = $('#' + id); if (!el) return; el.querySelectorAll('button').forEach(b => b.onclick = () => { S.draft[key] = parseInt(b.dataset.v); el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); upd(); }); };
+  const chipGroup = (id, key) => { const el = $('#' + id); if (!el) return; el.querySelectorAll('button').forEach(b => b.onclick = () => { d[key] = parseInt(b.dataset.v); el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); upd(); }); };
   chipGroup('ad', 'ad'); chipGroup('borrow', 'borrow'); chipGroup('repay', 'repay');
-  const tog = (id, key) => { const el = $('#' + id); if (!el) return; el.onclick = () => { S.draft[key] = !S.draft[key]; el.classList.toggle('on', S.draft[key]); upd(); }; };
+  const tog = (id, key) => { const el = $('#' + id); if (!el) return; el.onclick = () => { d[key] = !d[key]; el.classList.toggle('on', d[key]); upd(); }; };
   tog('upg', 'upgrade'); tog('fest', 'festival'); tog('offer', 'offer');
   app.querySelectorAll('.item').forEach(el => el.onclick = () => {
-    const k = el.dataset.k, i = S.draft.items.indexOf(k);
-    if (i >= 0) S.draft.items.splice(i, 1); else S.draft.items.push(k);
+    upd();
+    const k = el.dataset.k, i = d.items.indexOf(k);
+    if (i >= 0) d.items.splice(i, 1); else d.items.push(k);
+    if (k === 'expand') { rerender(); if (i < 0) toast('🚚 새 메뉴 칸이 생겼어요! 메뉴를 골라 주세요'); return; }
     el.classList.toggle('on', i < 0); upd();
   });
-  const tg = $('#target'); if (tg) tg.onchange = () => { S.draft.target = tg.value || null; if (tg.value && !S.draft.items.includes('flyer')) { S.draft.items.push('flyer'); tg.closest('.item').classList.add('on'); } upd(); };
+  const tg = $('#target'); if (tg) tg.onchange = () => { d.target = tg.value || null; if (tg.value && !d.items.includes('flyer')) { d.items.push('flyer'); tg.closest('.item').classList.add('on'); } upd(); };
   upd();
   $('#submit').onclick = async () => {
     upd();
-    if (S.draft.items.includes('flyer') && !S.draft.target) return toast('전단지를 뿌릴 가게를 골라 주세요');
+    if (d.items.includes('flyer') && !d.target) return toast('전단지를 뿌릴 가게를 골라 주세요');
     const b = $('#submit'); b.disabled = true;
     try {
-      await rpc('bl_submit', { p_player: me.id, p_key: S.auth.key, p_round: g.round, p_data: S.draft });
+      await rpc('bl_submit', { p_player: me.id, p_key: S.auth.key, p_round: g.round, p_data: d });
       S.submitted = true; b.className = 'btn big full green'; b.textContent = '✅ 제출 완료 (다시 누르면 수정)'; toast('제출 완료! 결과 발표를 기다려요 🍀');
     } catch (e) { toast(e.message); }
     b.disabled = false;
@@ -758,25 +859,27 @@ function sDecide() {
 function receipt(L) {
   const line = (k, v, cls = '') => `<div class="l"><span>${k}</span><span class="${cls}">${v}</span></div>`;
   return `<div class="receipt">
-    ${line('메뉴 / 가격', `${MENUS[L.menu].emoji} ${MENUS[L.menu].name} ${L.price.toLocaleString()}원`)}
-    ${line('찾아온 손님', L.demand + '명')}
-    ${line('준비 / 판매', `${L.qty}개 / ${L.sales}개`)}
-    ${L.spoiled ? line('🦠 고장으로 폐기', L.spoiled + '개', 'minus') : ''}
-    ${L.leftover ? line('남아서 버림', L.leftover + '개', 'minus') : ''}
-    ${L.missed ? line('재료 부족으로 놓친 손님', L.missed + '명', 'minus') : ''}
+    ${(L.lines || [L]).map(x => `<div style="border-bottom:1px dashed #ccc;padding:4px 0 6px;margin-bottom:4px">
+      ${line(`<b>${MENUS[x.menu].emoji} ${MENUS[x.menu].name}</b>`, `${x.price.toLocaleString()}원`)}
+      ${line('찾아온 손님', x.demand + '명')}
+      ${line('판매 / 준비', `${x.sales} / ${x.qty}${x.carry ? '+🧊' + x.carry : ''}개`)}
+      ${x.spoiled ? line('🦠 고장으로 폐기', x.spoiled + '개', 'minus') : ''}
+      ${x.leftover ? line('남아서 버림', x.leftover + '개', 'minus') : ''}
+      ${x.missed ? line('재료 부족으로 놓친 손님', x.missed + '명', 'minus') : ''}
+      ${line('매출 − 재료비', (x.revenue - x.goods >= 0 ? '+' : '') + won(x.revenue - x.goods), x.revenue - x.goods >= 0 ? 'plus' : 'minus')}</div>`).join('')}
     <div style="height:6px"></div>
     ${line('매출', '+' + won(L.revenue), 'plus')}
     ${line('재료비', '-' + won(L.goods), 'minus')}
-    ${line('임대료' + (L.rent < CFG.RENT ? ' 🖥️' : ''), '-' + won(L.rent), 'minus')}
+    ${line('임대료·운영비', '-' + won(L.rent), 'minus')}
     ${L.ad ? line('광고비', '-' + won(L.ad), 'minus') : ''}
-    ${L.switched ? line('메뉴 변경', '-' + won(CFG.SWITCH_COST), 'minus') : ''}
+    ${L.switched ? line('메뉴 변경', '-' + won(L.switchCost || CFG.SWITCH_COST), 'minus') : ''}
     ${L.fest ? line('축제 부스', '-' + won(CFG.FEST_COST), 'minus') : ''}
-    ${L.carry ? line('🧊 냉동고에서 꺼낸 재료', L.carry + '개', 'plus') : ''}
     ${L.melted ? line('⚡ 정전으로 녹은 재료', L.melted + '개', 'minus') : ''}
     ${L.itemCost ? line('아이템 (' + (L.bought || []).map(k => ITEMS[k].emoji).join('') + ')', '-' + won(L.itemCost), 'minus') : ''}
     ${L.twistGain ? line('⚡ 돌발 사건', (L.twistGain > 0 ? '+' : '') + won(L.twistGain), L.twistGain > 0 ? 'plus' : 'minus') : ''}
     ${L.offerCost ? line('특별 제안 비용', '-' + won(L.offerCost), 'minus') : ''}
     ${L.offerExtra ? line('특별 제안 결과', (L.offerExtra > 0 ? '+' : '') + won(L.offerExtra), L.offerExtra > 0 ? 'plus' : 'minus') : ''}
+    ${L.rouletteWin != null ? line('🎡 황금 룰렛', L.rouletteWin ? '+' + won(L.rouletteWin) : '꽝', L.rouletteWin ? 'plus' : 'minus') : ''}
     ${L.interest ? line('대출 이자', '-' + won(L.interest), 'minus') : ''}
     ${L.tax ? line('세금(10%)', '-' + won(L.tax), 'minus') : ''}
     <div class="l t"><span>이번 달 이익</span><span class="${L.profit >= 0 ? 'plus' : 'minus'}">${L.profit >= 0 ? '+' : ''}${won(L.profit)}</span></div>
@@ -787,8 +890,7 @@ function receipt(L) {
 function feedback(L) {
   const tips = [];
   if (L.auto) tips.push('😅 이번 달은 제출을 안 해서 알바생이 운영했어요.');
-  if (L.profit < 0 && L.price <= L.unitCost) tips.push('가격이 원가보다 낮아서 팔수록 손해였어요.');
-  if (L.leftover > L.qty * 0.3) tips.push('재료가 많이 남았어요. 손님 수를 예상해서 준비량을 줄여 보세요.');
+  (L.lines || []).forEach(x => { if (x.price <= x.unitCost) tips.push(`${MENUS[x.menu].emoji} ${MENUS[x.menu].name}은(는) 가격이 원가보다 낮아서 팔수록 손해였어요.`); else if (x.leftover > x.qty * 0.3 && x.leftover > 10) tips.push(`${MENUS[x.menu].emoji} ${MENUS[x.menu].name} 재료가 많이 남았어요. 준비량을 줄여 보세요.`); });
   if (L.missed > 15) tips.push('손님을 많이 놓쳤어요! 다음엔 더 많이 준비해도 좋겠어요.');
   if (L.attacks) tips.push(`📄 누군가 우리 가게에 전단지 공세를 ${L.attacks}번 했어요! 방어막을 사 볼까요?`);
   if (L.blocked) tips.push(`🛡️ 방어막이 전단지 공세 ${L.blocked}번을 막아냈어요!`);
@@ -802,7 +904,7 @@ function rankBoard(ranking, myId, limit = 10) {
   const mine = list.findIndex(r => r.id === myId);
   const show = list.slice(0, limit);
   if (mine >= limit) show.push(list[mine]);
-  return `<table>${show.map(r => `<tr class="${r.id === myId ? 'rank1' : ''}"><td style="width:44px">${MEDAL[r.rank - 1] || r.rank}</td><td>${MENUS[r.menu].emoji} <b>${esc(r.shop)}</b> <span class="muted" style="font-size:12px">${esc(r.nickname)}</span></td><td class="r" style="font-size:13px">${arrow(r.prev, r.rank)}</td><td class="r">${man(r.net)}</td></tr>`).join('')}</table>`;
+  return `<table>${show.map(r => `<tr class="${r.id === myId ? 'rank1' : ''}"><td style="width:44px">${MEDAL[r.rank - 1] || r.rank}</td><td>${em(r)} <b>${esc(r.shop)}</b> <span class="muted" style="font-size:12px">${esc(r.nickname)}</span></td><td class="r" style="font-size:13px">${arrow(r.prev, r.rank)}</td><td class="r">${man(r.net)}</td></tr>`).join('')}</table>`;
 }
 function sReveal() {
   const me = S.me, L = me.last, g = S.game;
@@ -814,6 +916,9 @@ function sReveal() {
   ${tw && L.twistGain ? `<div class="luckCard ${L.twistGain > 0 ? '' : 'bad'}"><div class="em">${tw.emoji}</div><h2>${tw.title}</h2><div style="font-weight:900;font-size:22px">${L.twistGain > 0 ? '+' : ''}${won(L.twistGain)}</div></div>` : ''}
   ${L.attacks ? `<div class="card center" style="background:#ffe9e7"><b>📄 익명의 라이벌이 전단지 공세를 ${L.attacks}번 했어요!</b><br><span class="muted">이번 달 손님이 줄었어요</span></div>` : ''}
   ${L.offerNote ? `<div class="offer rise center" style="font-size:18px;font-weight:800">${esc(L.offerNote)}</div>` : ''}
+  ${L.rouletteWin != null ? `<div class="luckCard ${L.rouletteWin ? '' : 'bad'}"><div class="em">🎡</div><h2>황금 룰렛 결과</h2><div style="font-weight:900;font-size:24px">${L.rouletteWin ? '+' + won(L.rouletteWin) + ' 당첨!' : '꽝… 다음 기회에!'}</div></div>` : ''}
+  ${L.crystal ? (() => { const nx = g.event_order[g.round]; if (!nx) return `<div class="card center" style="background:#f3eeff"><b>🔮 수정구슬: 이번이 마지막 달이라 볼 미래가 없어요!</b></div>`; const e2 = eventById(nx); return `<div class="card" style="background:#f3eeff;border-color:#8a6cff"><b>🔮 수정구슬이 보여 준 다음 달 뉴스 (나만 알아요!)</b><div class="row" style="margin-top:8px"><div style="font-size:40px">${e2.emoji}</div><div class="grow"><b style="font-size:18px">${esc(e2.title)}</b><div class="effects">${eventEffects(e2)}</div></div></div></div>`; })() : ''}
+  ${L.spy ? `<div class="card" style="background:#eef2f7"><b>🕶️ 스파이 보고서: ${L.spy.rank}위 ${esc(L.spy.shop)} (${esc(L.spy.nickname)})</b><table style="margin-top:6px">${L.spy.lines.map(x => `<tr><td>${MENUS[x.menu].emoji} ${MENUS[x.menu].name}</td><td class="r">${x.price.toLocaleString()}원</td><td class="r">준비 ${x.qty}</td><td class="r">판매 ${x.sales}</td></tr>`).join('')}</table><div class="muted" style="font-size:13px;margin-top:4px">광고 ${man(L.spy.ad)}${L.spy.items && L.spy.items.length ? ' · 보유 ' + L.spy.items.map(k => ITEMS[k].emoji).join('') : ''}</div></div>` : ''}
   ${R.festival ? `<div class="card center" style="background:${R.festival.success ? '#e9fbf1' : '#ffe9e7'}"><b>🎪 축제 부스 ${R.festival.success ? '성공! 모든 가게 손님 +30%' : '실패…'}</b><br><span class="muted">참여율 ${R.festival.rate}% (필요 60%) · 나는 ${L.fest ? '참여함 🙋' : '참여 안 함'}</span></div>` : ''}
   <div class="card rise">
     <div class="center"><div class="muted">내 순위</div><div class="big-num">${L.rank}<span style="font-size:24px">위 / ${L.of}명</span></div><div style="font-size:18px;margin-top:4px">${arrow(L.prevRank, L.rank)}</div></div>
@@ -838,7 +943,7 @@ async function sFinal() {
   ${badges.length ? `<div class="card"><h3>🏅 내가 받은 칭호</h3><div class="grid">${badges.map(b => `<div class="badge"><div class="e">${b.emoji}</div><div><b>${b.title}</b><div class="muted">${esc(b.why)}</div></div></div>`).join('')}</div></div>` : ''}
   <div class="card"><h3>📈 나의 ${H.length}개월</h3>
     <table><tr><th>월</th><th>메뉴</th><th class="r">가격</th><th class="r">판매</th><th class="r">이익</th><th class="r">순위</th></tr>
-    ${H.map(h => `<tr><td>${h.round}월 ${eventById(h.eventId).emoji}</td><td>${MENUS[h.menu].emoji}</td><td class="r">${h.price.toLocaleString()}</td><td class="r">${h.sales}</td><td class="r ${h.profit >= 0 ? 'plus' : 'minus'}">${man(h.profit)}</td><td class="r">${h.rank}</td></tr>`).join('')}</table></div>
+    ${H.map(h => `<tr><td>${h.round}월 ${eventById(h.eventId).emoji}</td><td>${em(h)}</td><td class="r">${h.price.toLocaleString()}</td><td class="r">${h.sales}</td><td class="r ${h.profit >= 0 ? 'plus' : 'minus'}">${man(h.profit)}</td><td class="r">${h.rank}</td></tr>`).join('')}</table></div>
   <div class="card"><h3>🏆 최종 순위</h3>${rankBoard(R.ranking, me.id, 10)}</div>`;
 }
 
@@ -1015,31 +1120,32 @@ function tReveal() {
     const os = R.offerStat;
     const itemsLine = Object.entries(R.items || {}).map(([k, n]) => `<span class="chip">${ITEMS[k].emoji} ${ITEMS[k].name} ${n}</span>`).join(' ');
     body = eventCard(ev, g.round, g.total_rounds) + (offer ? `<div class="offer rise"><div class="row"><div style="font-size:56px">${offer.emoji}</div><div class="grow"><h2 style="margin:0">${esc(offer.title)}</h2><div style="font-size:20px"><b>${os.rate}%</b>(${os.took}명)가 제안을 받아들였어요!</div>
-      ${os.hits && os.hits.length ? `<div style="margin-top:8px">${os.hits.map(h => `<span class="chip up" style="margin:2px">${MENUS[h.menu].emoji} ${who(h)} · ${esc(h.note)}</span>`).join('')}</div>` : ''}</div></div></div>` : '') +
+      ${os.hits && os.hits.length ? `<div style="margin-top:8px">${os.hits.map(h => `<span class="chip up" style="margin:2px">${em(h)} ${who(h)} · ${esc(h.note)}</span>`).join('')}</div>` : ''}</div></div></div>` : '') +
     (R.festival ? `<div class="card center rise" style="background:${R.festival.success ? '#e9fbf1' : '#ffe9e7'}"><h2 style="margin:0">🎪 축제 부스 ${R.festival.success ? '대성공! 모든 가게 손님 +30%' : '무산… 혜택만 받으려다 모두가 기회를 놓쳤어요'}</h2><div style="font-size:18px">참여율 <b>${R.festival.rate}%</b> (${R.festival.n}명) · 목표 60%</div></div>` : '') + `
     <div class="grid g3"><div class="card center"><div class="muted">반 평균 이익</div><div class="big-num" style="font-size:40px">${man(R.avgProfit)}</div></div>
     <div class="card center"><div class="muted">메뉴를 바꾼 가게</div><div class="big-num" style="font-size:40px">${R.switched || 0}곳</div></div>
     <div class="card center"><div class="muted">알바생 운영(미제출)</div><div class="big-num" style="font-size:40px">${R.autoCount || 0}명</div></div></div>
-    ${itemsLine ? `<div class="card"><b>🛒 이번 달 팔린 아이템</b><div style="margin-top:8px">${itemsLine}</div></div>` : ''}`;
+    ${itemsLine ? `<div class="card"><b>🛒 이번 달 팔린 아이템</b><div style="margin-top:8px">${itemsLine}</div>${R.slots ? `<div class="muted" style="margin-top:8px">🚚 메뉴 칸: 1칸 ${R.slots[1] || 0}곳 · 2칸 ${R.slots[2] || 0}곳 · 3칸 ${R.slots[3] || 0}곳</div>` : ''}</div>` : ''}`;
   } else if (T.step === 1) {
     body = tw ? `<div class="event rise" style="text-align:center;padding:36px"><div style="font-size:96px">${tw.emoji}</div><h1 style="font-size:44px">⚡ 돌발 사건: ${esc(tw.title)}</h1><p style="font-size:22px">${esc(tw.desc)}</p></div>
-      ${R.twist && R.twist.winners.length ? `<div class="grid g3">${R.twist.winners.map((w, i) => `<div class="luckCard ${w.amt >= 0 ? '' : 'bad'}" style="animation-delay:${.8 + i * .4}s;margin:0"><div style="font-size:36px">${MENUS[w.menu].emoji}</div><h2 style="margin:4px 0">${esc(w.shop)}</h2><div>${who(w)}</div><div style="font-weight:900;font-size:24px;margin-top:6px">${w.amt >= 0 ? '+' : ''}${man(w.amt)}</div></div>`).join('')}</div>` : `<div class="card center rise" style="animation-delay:.6s"><h2>${tw.id === 'grant' ? '모든 가게 +5만원! 🎉' : tw.id === 'storm' ? '모든 가게 -2만원, 냉동고 재료는 모두 녹았어요 😱' : '이번엔 해당하는 가게가 없었어요!'}</h2></div>`}` : '<div class="card">돌발 사건 없음</div>';
+      ${R.twist && R.twist.winners.length ? `<div class="grid g3">${R.twist.winners.map((w, i) => `<div class="luckCard ${w.amt >= 0 ? '' : 'bad'}" style="animation-delay:${.8 + i * .4}s;margin:0"><div style="font-size:36px">${em(w)}</div><h2 style="margin:4px 0">${esc(w.shop)}</h2><div>${who(w)}</div><div style="font-weight:900;font-size:24px;margin-top:6px">${w.amt >= 0 ? '+' : ''}${man(w.amt)}</div></div>`).join('')}</div>` : `<div class="card center rise" style="animation-delay:.6s"><h2>${tw.id === 'grant' ? '모든 가게 +5만원! 🎉' : tw.id === 'storm' ? '모든 가게 -2만원, 냉동고 재료는 모두 녹았어요 😱' : '이번엔 해당하는 가게가 없었어요!'}</h2></div>`}` : '<div class="card">돌발 사건 없음</div>';
   } else if (T.step === 2) {
     const F = R.flyers || {};
-    body = `<h1 class="center">🍀 이달의 행운 · 불운 카드</h1><div class="grid g3">${(R.luck || []).map((l, i) => { const c = LUCK.find(x => x.id === l.luck); return `<div class="luckCard ${c.good ? '' : 'bad'}" style="animation-delay:${i * .3}s;margin:0"><div style="font-size:40px">${c.emoji}</div><h3 style="margin:4px 0">${esc(l.shop)}</h3><div style="color:#333">${MENUS[l.menu].emoji} ${who(l)}</div><div style="font-weight:900;margin-top:4px">${c.title} · ${c.desc}</div></div>`; }).join('')}</div>
-    ${F.total ? `<div class="card rise" style="margin-top:16px;animation-delay:1.5s;background:#fff4e0"><h2>📄 전단지 공세 ${F.total}건! <span class="muted" style="font-size:16px">(방어막에 막힌 것 ${F.blocked}건)</span></h2>${F.most ? `<div style="font-size:20px">가장 많이 견제받은 가게: ${MENUS[F.most.menu].emoji} <b>${esc(F.most.shop)}</b> ${who(F.most)} · ${F.most.n}번${F.most.blocked ? ` (🛡️ ${F.most.blocked}번 막음)` : ''}</div><p class="muted" style="margin:6px 0 0">누가 했는지는 비밀! 🤫</p>` : ''}</div>` : ''}`;
+    body = `<h1 class="center">🍀 이달의 행운 · 불운 카드</h1><div class="grid g3">${(R.luck || []).map((l, i) => { const c = LUCK.find(x => x.id === l.luck); return `<div class="luckCard ${c.good ? '' : 'bad'}" style="animation-delay:${i * .3}s;margin:0"><div style="font-size:40px">${c.emoji}</div><h3 style="margin:4px 0">${esc(l.shop)}</h3><div style="color:#333">${em(l)} ${who(l)}</div><div style="font-weight:900;margin-top:4px">${c.title} · ${c.desc}</div></div>`; }).join('')}</div>
+    ${(R.roulette || []).length ? `<div class="card rise" style="margin-top:16px;animation-delay:1.2s;background:#fff7d6"><h2>🎡 황금 룰렛 ${R.roulette.length}명 도전!</h2><div>${R.roulette.map(x => `<span class="chip ${x.win ? 'up' : 'down'}" style="margin:2px">${em(x)} ${who(x)} ${x.win ? '+' + man(x.win) : '꽝'}</span>`).join('')}</div></div>` : ''}
+    ${F.total ? `<div class="card rise" style="margin-top:16px;animation-delay:1.5s;background:#fff4e0"><h2>📄 전단지 공세 ${F.total}건! <span class="muted" style="font-size:16px">(방어막에 막힌 것 ${F.blocked}건)</span></h2>${F.most ? `<div style="font-size:20px">가장 많이 견제받은 가게: ${em(F.most)} <b>${esc(F.most.shop)}</b> ${who(F.most)} · ${F.most.n}번${F.most.blocked ? ` (🛡️ ${F.most.blocked}번 막음)` : ''}</div><p class="muted" style="margin:6px 0 0">누가 했는지는 비밀! 🤫</p>` : ''}</div>` : ''}`;
   } else if (T.step === 3) {
-    body = `<div class="card"><h1>🏅 ${g.round}월 이익 TOP 5</h1><table>${(R.top || []).map((t, i) => `<tr class="rise ${i === 0 ? 'rank1' : ''}" style="animation-delay:${(4 - i) * .4}s"><td style="font-size:30px;width:60px">${MEDAL[i] || i + 1}</td><td style="font-size:22px"><b>${MENUS[t.menu].emoji} ${esc(t.shop)}</b> <span class="muted">${who(t)}</span></td><td class="r" style="font-size:24px"><b>${man(t.profit)}</b></td></tr>`).join('')}</table></div>
-    ${R.worst ? `<div class="card rise" style="animation-delay:2.4s;background:#ffe9e7"><h2>😱 이달의 눈물 젖은 가게</h2><div style="font-size:22px">${MENUS[R.worst.menu].emoji} <b>${esc(R.worst.shop)}</b> <span class="muted">${who(R.worst)}</span> · <b class="minus">${man(R.worst.profit)}</b></div><p class="muted" style="margin:6px 0 0">다음 달엔 역전할 수 있어요! 힘내요 💪</p></div>` : ''}`;
+    body = `<div class="card"><h1>🏅 ${g.round}월 이익 TOP 5</h1><table>${(R.top || []).map((t, i) => `<tr class="rise ${i === 0 ? 'rank1' : ''}" style="animation-delay:${(4 - i) * .4}s"><td style="font-size:30px;width:60px">${MEDAL[i] || i + 1}</td><td style="font-size:22px"><b>${em(t)} ${esc(t.shop)}</b> <span class="muted">${who(t)}</span></td><td class="r" style="font-size:24px"><b>${man(t.profit)}</b></td></tr>`).join('')}</table></div>
+    ${R.worst ? `<div class="card rise" style="animation-delay:2.4s;background:#ffe9e7"><h2>😱 이달의 눈물 젖은 가게</h2><div style="font-size:22px">${em(R.worst)} <b>${esc(R.worst.shop)}</b> <span class="muted">${who(R.worst)}</span> · <b class="minus">${man(R.worst.profit)}</b></div><p class="muted" style="margin:6px 0 0">다음 달엔 역전할 수 있어요! 힘내요 💪</p></div>` : ''}`;
   } else if (T.step === 4) {
     const msx = R.menuStats || {};
     body = `<div class="card"><h1>📊 메뉴별 시장 분석</h1><p class="muted">가게가 몰린 메뉴와 한산한 메뉴, 어디가 더 벌었을까요? 다음 달 메뉴를 바꿀지 고민해 보세요!</p>
-      <table><tr><th>메뉴</th><th class="r">가게 수</th><th class="r">평균 가격</th><th class="r">평균 손님</th><th class="r">평균 이익</th></tr>
+      <table><tr><th>메뉴</th><th class="r">파는 가게</th><th class="r">평균 가격</th><th class="r">평균 손님</th><th class="r">평균 (매출−재료비)</th></tr>
       ${Object.entries(msx).map(([k, s]) => `<tr><td style="font-size:20px">${MENUS[k].emoji} ${MENUS[k].name}</td><td class="r">${s.n}</td><td class="r">${s.avgPrice.toLocaleString()}원</td><td class="r">${s.avgDemand}명</td><td class="r"><b>${man(s.avgProfit)}</b></td></tr>`).join('')}</table></div>`;
   } else {
     const rk = R.ranking || [];
     const half = Math.ceil(rk.length / 2);
-    const col = list => `<table>${list.map(r => `<tr class="rise ${r.rank === 1 ? 'rank1' : ''}" style="animation-delay:${(rk.length - r.rank) * .08}s"><td style="width:46px;font-size:20px">${MEDAL[r.rank - 1] || r.rank}</td><td style="font-size:17px">${MENUS[r.menu].emoji} <b>${esc(r.shop)}</b> <span class="muted" style="font-size:13px">${who(r)}</span></td><td class="r">${arrow(r.prev, r.rank)}</td><td class="r"><b>${man(r.net)}</b></td></tr>`).join('')}</table>`;
+    const col = list => `<table>${list.map(r => `<tr class="rise ${r.rank === 1 ? 'rank1' : ''}" style="animation-delay:${(rk.length - r.rank) * .08}s"><td style="width:46px;font-size:20px">${MEDAL[r.rank - 1] || r.rank}</td><td style="font-size:17px">${em(r)} <b>${esc(r.shop)}</b> <span class="muted" style="font-size:13px">${who(r)}</span></td><td class="r">${arrow(r.prev, r.rank)}</td><td class="r"><b>${man(r.net)}</b></td></tr>`).join('')}</table>`;
     body = `<div class="card"><h1>🏆 ${g.round}월 전체 순위 <span class="muted" style="font-size:16px">순자산 기준 · 아래부터 공개!</span></h1><div class="grid g2">${col(rk.slice(0, half))}${col(rk.slice(half))}</div></div>`;
   }
   app.innerHTML = tTop(`<span class="chip">${g.round}월 결산 · ${T.step + 1}/${steps.length}</span> `) + body + nav;
@@ -1052,19 +1158,19 @@ async function tFinish() {
 async function tFinal() {
   stopPoll();
   const g = T.game, R = g.reveal || {};
-  const { data } = await sb.from('bl_players').select('id,num,nickname,shop,menu,cash,loan,history').eq('game_id', g.id);
+  const { data } = await sb.from('bl_players').select('id,num,nickname,shop,menu,cash,loan,last,history').eq('game_id', g.id);
   const ps = (data || []).sort((a, b) => (b.cash - b.loan) - (a.cash - a.loan));
   const badges = computeBadges(ps);
-  const pod = i => ps[i] ? `<div class="col rise" style="animation-delay:${(2 - i) * .6}s"><div style="font-size:48px">${MENUS[ps[i].menu].emoji}</div><b style="font-size:20px">${esc(ps[i].shop)}</b><div class="muted">${esc(ps[i].nickname)}</div><div style="font-weight:900">${man(ps[i].cash - ps[i].loan)}</div><div class="bar" style="height:${[180, 130, 95][i]}px;background:${['#ffc93c', '#d9dde6', '#e8b07a'][i]}">${i + 1}</div></div>` : '';
+  const pod = i => ps[i] ? `<div class="col rise" style="animation-delay:${(2 - i) * .6}s"><div style="font-size:40px">${slotsOf(ps[i]).map(k => MENUS[k].emoji).join('')}</div><b style="font-size:20px">${esc(ps[i].shop)}</b><div class="muted">${esc(ps[i].nickname)}</div><div style="font-weight:900">${man(ps[i].cash - ps[i].loan)}</div><div class="bar" style="height:${[180, 130, 95][i]}px;background:${['#ffc93c', '#d9dde6', '#e8b07a'][i]}">${i + 1}</div></div>` : '';
   app.innerHTML = tTop() + `
   <div class="card center"><h1>🏆 ${esc(g.class_name)} 최고의 사장님은?</h1><div class="podium">${pod(1)}${pod(0)}${pod(2)}</div>
     <div class="muted">반 평균 순자산 ${man(ps.reduce((a, p) => a + p.cash - p.loan, 0) / Math.max(1, ps.length))} · 시작 50만원</div></div>
   <div class="tp-wrap">
     <div class="card"><h2>전체 순위</h2><table><tr><th>순위</th><th>가게</th><th class="r">대출</th><th class="r">순자산</th></tr>
-    ${ps.map((p, i) => `<tr class="${i === 0 ? 'rank1' : ''}"><td>${MEDAL[i] || i + 1}</td><td>${MENUS[p.menu].emoji} <b>${esc(p.shop)}</b> <span class="muted" style="font-size:13px">${p.num}. ${esc(p.nickname)}</span></td><td class="r">${man(p.loan)}</td><td class="r"><b>${man(p.cash - p.loan)}</b></td></tr>`).join('')}</table></div>
+    ${ps.map((p, i) => `<tr class="${i === 0 ? 'rank1' : ''}"><td>${MEDAL[i] || i + 1}</td><td>${slotsOf(p).map(k => MENUS[k].emoji).join('')} <b>${esc(p.shop)}</b> <span class="muted" style="font-size:13px">${p.num}. ${esc(p.nickname)}</span></td><td class="r">${man(p.loan)}</td><td class="r"><b>${man(p.cash - p.loan)}</b></td></tr>`).join('')}</table></div>
     <div class="card"><h2>🏅 칭호</h2><div class="grid">${badges.map(b => `<div class="badge rise"><div class="e">${b.emoji}</div><div><b>${b.title}</b> · ${esc(b.shop)}<div class="muted" style="font-size:13px">${esc(b.nickname)} · ${esc(b.why)}</div></div></div>`).join('')}</div></div>
   </div>
-  <div class="card"><h2>💬 마무리 토론 질문</h2><ol class="rules"><li>가격을 올렸을 때와 내렸을 때 손님 수는 어떻게 달라졌나요? (수요의 법칙)</li><li>가게가 몰린 메뉴와 한산한 메뉴 중 어디가 더 벌었나요? (경쟁과 틈새시장)</li><li>축제 부스에 참여하지 않은 이유는? 모두가 그랬다면? (무임승차, 공공재)</li><li>냉동고·키오스크 같은 영구 아이템은 본전을 뽑았나요? (투자와 회수 기간)</li><li>특별 제안과 아이템 중 가장 이득이었던 것과 손해였던 것은? (위험과 선택)</li></ol></div>`;
+  <div class="card"><h2>💬 마무리 토론 질문</h2><ol class="rules"><li>가격을 올렸을 때와 내렸을 때 손님 수는 어떻게 달라졌나요? (수요의 법칙)</li><li>가게가 몰린 메뉴와 한산한 메뉴 중 어디가 더 벌었나요? (경쟁과 틈새시장)</li><li>축제 부스에 참여하지 않은 이유는? 모두가 그랬다면? (무임승차, 공공재)</li><li>트럭 확장·냉동고·키오스크 같은 영구 투자는 본전을 뽑았나요? 메뉴를 여러 개 판 것은 도움이 됐나요? (투자 회수, 분산)</li><li>특별 제안과 아이템 중 가장 이득이었던 것과 손해였던 것은? (위험과 선택)</li></ol></div>`;
 }
 
 // ===== 라우팅 =====
