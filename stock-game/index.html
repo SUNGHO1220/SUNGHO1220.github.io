@@ -4,13 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>미래경제 5년 · 모의주식 투자 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 :root{
   --bg:#f3f4f7; --card:#fff; --ink:#151a2d; --sub:#646b80; --line:#e4e6ec;
-  --navy:#18203d; --gold:#f2b705; --up:#e5304a; --down:#2563eb; --ok:#14a36b;
+  --navy:var(--navy); --gold:#f2b705; --up:#e5304a; --down:#2563eb; --ok:#14a36b;
   --r:16px;
 }
 *{box-sizing:border-box}
@@ -58,7 +60,7 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:14p
 .qo{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:11px 14px;margin-bottom:8px;font-weight:700;cursor:pointer}
 .qo.sel{border-color:var(--navy);background:var(--navy);color:#fff}
 .qo.right{border-color:var(--ok);background:var(--ok);color:#fff}
-.mvp{background:linear-gradient(135deg,#18203d,#2c3a6e);color:#fff;border-radius:var(--r);padding:18px 22px;display:flex;align-items:center;gap:16px}
+.mvp{background:linear-gradient(135deg,var(--navy),#2c3a6e);color:#fff;border-radius:var(--r);padding:18px 22px;display:flex;align-items:center;gap:16px}
 .mvp .big{font-size:40px}
 .mvp b{color:var(--gold)}
 .mv{font-size:12px;font-weight:800;margin-left:6px}
@@ -267,6 +269,116 @@ body.mobile.minvest .bar{padding-top:8px}
 body.mobile.minvest .bar .track{margin-top:4px;height:7px}
 body.mobile.minvest #b-even,body.mobile.minvest #b-reset{padding:10px 4px;font-size:13px}
 body.mobile.minvest #b-sub{padding:12px 8px;font-size:15px}
+
+/* =========================================================
+   테마: "투자 통장" — 통장 종이, 장부 잉크, 오만원권 금색, 도장
+   ========================================================= */
+:root{
+  --bg:#E8F1EC; --paper:#F7FBF8; --card:#fff; --ink:#0F2A2B; --sub:#587170; --line:#CADBD3;
+  --navy:#0E3A3B; --navy2:#16504F; --gold:#F2B233; --gold-d:#B9810F; --gold-t:#FFF5DA;
+  --up:#D7263D; --down:#1F5FD1; --ok:#178A5B; --seal:#C8402A;
+  --r:12px; --disp:'Black Han Sans','IBM Plex Sans KR',Pretendard,sans-serif;
+}
+body{font-family:'IBM Plex Sans KR',Pretendard,system-ui,sans-serif;background-color:var(--bg);
+  background-image:repeating-linear-gradient(to bottom,transparent 0 35px,rgba(14,58,59,.055) 35px 36px);}
+h1,.bigcode,.timer,.yearbig,.passing,.podium .blk,.badge .bw,.rv .pc,.pill.gold,.mtimer,
+.card div[style*="font-weight:900"],.slide h2,.logo{font-family:var(--disp);font-weight:400;letter-spacing:.2px}
+h1{font-size:30px;line-height:1.25}
+h2{font-weight:700}
+.muted{color:var(--sub)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* 표지(상단) */
+.top{background:var(--navy);border-bottom:4px solid var(--gold);box-shadow:0 1px 0 var(--gold-d)}
+.logo{font-size:20px;display:flex;align-items:center;gap:8px}
+.logo b{color:var(--gold);font-weight:400}
+.pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.pill.gold{background:var(--gold);color:var(--navy);border-color:var(--gold-d);font-size:15px}
+
+/* 카드: 흐린 그림자 대신 잉크 테두리 + 납작한 그림자 */
+.card{border:1.5px solid var(--line);box-shadow:0 3px 0 rgba(14,58,59,.07);border-radius:var(--r)}
+.news{border-radius:4px;border:1px solid var(--line);border-left:6px solid var(--navy);box-shadow:none}
+.news .tag{background:var(--navy);color:#fff;border-radius:3px;font-weight:700}
+.news.breaking{border-left-color:var(--up);background:#FFF4F4}
+.news.breaking .tag{background:var(--up)}
+.news.rumor .tag{background:#FBE7B5;color:#6E4E00}
+.news.warn .tag{background:#FBDCDC;color:var(--up)}
+.news.ipo{border-left-color:var(--gold)}
+.news .t{font-weight:700;letter-spacing:-.2px}
+
+/* 회사 = 통장 한 칸 */
+.co{border-radius:10px;border-top:4px solid var(--navy2)}
+.co .em{background:var(--paper);border:1px solid var(--line);border-radius:10px}
+.co .nm{font-weight:700}
+.co .pr .p{font-family:var(--disp);font-weight:400;font-size:17px}
+.co.on{outline:none;border-color:var(--gold-d);border-top-color:var(--gold);background:var(--gold-t);box-shadow:0 3px 0 var(--gold)}
+.co .new{background:var(--seal);color:#fff}
+.amt input{border-color:var(--line);font-family:var(--disp);font-weight:400}
+.stepper button{background:var(--paper);border:1px solid var(--line);color:var(--navy)}
+
+/* 버튼: 누르면 꾹 눌리는 도장 같은 손맛 */
+.btn{background:var(--navy);box-shadow:0 3px 0 #06201F;transition:transform .06s,box-shadow .06s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #06201F}
+.btn.gold{background:var(--gold);color:var(--navy);box-shadow:0 3px 0 var(--gold-d)}
+.btn.gold:active{box-shadow:0 1px 0 var(--gold-d)}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:0 2px 0 var(--line)}
+.btn.sm{box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.top .btn.ghost{background:rgba(255,255,255,.92);border-color:transparent;box-shadow:none}
+
+/* 하단 제출 바 */
+.bar{border-top:2px solid var(--navy);background:var(--paper)}
+.meter .track{background:#DCE8E2}
+.meter .fill{background:var(--navy)}
+
+/* 아이템·퀴즈 */
+.item{border:1.5px dashed #9DB9AE;background:#fff;border-radius:10px}
+.item.sel{border:2px solid var(--gold-d);background:var(--gold-t)}
+.quiz{border:1.5px solid #B9CFC6;background:var(--paper)}
+.qo{border-color:var(--line);border-radius:8px}
+.qo.sel{background:var(--navy);border-color:var(--navy)}
+.hint{background:#EAF2FF;border-radius:6px}
+
+/* 결과 발표 */
+.shock{background:repeating-linear-gradient(-45deg,#C8402A 0 22px,#B83A26 22px 44px);border-radius:8px}
+.twist{background:#4E3A99;border-radius:8px}
+.mvp{background:var(--navy);border:2px solid var(--gold);border-radius:10px}
+.rv .pc{font-size:24px}
+.rv .bt{background:#E3EDE8;border-radius:3px}
+.rv .bf{border-radius:3px}
+table.rank th{color:var(--sub);font-weight:600;border-bottom:2px solid var(--navy)}
+table.rank tr.me{background:var(--gold-t)}
+.podium .blk{background:var(--navy);color:var(--gold);font-size:40px}
+.badge{border:2px solid var(--seal);border-radius:10px;background:#fff;position:relative}
+.badge .bn{color:var(--seal)}
+.chip{background:#fff;border:1.5px solid var(--line)}
+.chip.done{background:var(--ok);border-color:var(--ok)}
+.bigcode{color:var(--navy);font-size:72px;letter-spacing:12px}
+.timer{font-size:60px;color:var(--navy)}
+.timer.late{color:var(--up)}
+.qr{box-shadow:0 0 0 2px var(--navy);border-radius:10px}
+.tabs button.on,.mtabs button.on{background:var(--navy)}
+
+/* 이 디자인의 단 하나의 볼거리: 결산 도장 */
+.stamp{display:inline-block;font-family:var(--disp);color:var(--seal);border:3px solid var(--seal);border-radius:8px;
+  padding:4px 12px 2px;font-size:18px;transform:rotate(-7deg);opacity:.9;letter-spacing:1px;
+  box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px var(--seal);animation:thump .45s cubic-bezier(.2,1.6,.4,1) .25s both;margin-left:10px;vertical-align:middle}
+@keyframes thump{0%{transform:rotate(-7deg) scale(2.4);opacity:0}70%{opacity:.95}100%{transform:rotate(-7deg) scale(1);opacity:.9}}
+.asset{font-family:var(--disp);font-size:40px;color:var(--navy);margin:6px 0;line-height:1.1}
+
+.rv .muted.ex{grid-column:auto;margin-top:0}
+/* 휴대폰 투자 화면 */
+.mpane{border:1.5px solid var(--line);box-shadow:none;border-radius:10px}
+.mph{border-bottom:2px solid var(--navy)}
+.crow.on{background:var(--gold-t)}
+.crow button{background:var(--paper);border:1px solid var(--line);color:var(--navy)}
+.crow input{font-family:var(--disp);font-weight:400}
+.nh .ntag{background:var(--navy);color:#fff;border-radius:3px}
+.nh.brk{background:#FFF1F1}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .pop{opacity:1!important}.grow{transform:none!important}
+}
 </style>
 </head>
 <body>
@@ -786,7 +898,7 @@ async function studentReveal() {
     ${twistBox(rv)}
     <div class="grid g2" style="margin-top:14px">
       <div class="card"><div class="muted" style="font-weight:700">내 자산</div>
-        <div style="font-size:34px;font-weight:900;margin:6px 0">${man(S.me.value)}</div>
+        <div class="asset">${man(S.me.value)}<span class="stamp">${year(g.round)} 결산</span></div>
         <div class="${cls(ch)}" style="font-weight:800;font-size:18px">${res ? `${man(res.value_before)} → ${pctTxt(ch)}` : ''}</div>
         <div style="margin-top:10px;font-weight:800">🏅 우리 반 ${rank + 1}등 / ${ps.length}명</div></div>
       <div class="card">${res ? myLine(res, S.reveals) : '<div class="muted">이번 해에는 참여 기록이 없어요.</div>'}
@@ -799,7 +911,7 @@ async function studentReveal() {
     ${rv && rv.summary ? `<div class="card" style="margin-top:14px;background:#fffaea"><b>💡 올해의 교훈</b><div style="margin-top:6px;line-height:1.6">${esc(rv.summary)}</div></div>` : ''}
     ${rv && rv.quiz ? `<div style="margin-top:14px">${quizAnswerBox(rv.quiz)}</div>` : ''}
     ${g.round >= g.max_round
-      ? `<div class="card" style="margin-top:20px;text-align:center;background:#18203d;color:#fff"><div style="font-size:40px">🏆</div><h2 style="margin:6px 0">5년 투자가 모두 끝났어요!</h2><div style="opacity:.85">선생님이 최종 시상식을 열면 최종 순위와 특별상이 나와요.</div></div>`
+      ? `<div class="card" style="margin-top:20px;text-align:center;background:var(--navy);color:#fff"><div style="font-size:40px">🏆</div><h2 style="margin:6px 0">5년 투자가 모두 끝났어요!</h2><div style="opacity:.85">선생님이 최종 시상식을 열면 최종 순위와 특별상이 나와요.</div></div>`
       : `<p class="muted" style="text-align:center;margin-top:24px">선생님이 다음 해를 시작하면 새 뉴스가 나와요.</p>`}</div>`;
 }
 
@@ -816,15 +928,15 @@ async function studentFinal() {
   app.innerHTML = studentHeader() + `<div class="wrap">
     <div class="card" style="text-align:center;padding:34px"><div style="font-size:60px">${rank < 3 ? medal(rank) : '🎉'}</div>
       <h1>5년 투자 끝! 우리 반 ${rank + 1}등</h1>
-      <div style="font-size:40px;font-weight:900;margin:8px 0">${man(S.me.value)}</div>
+      <div class="asset" style="font-size:48px">${man(S.me.value)}<span class="stamp">5년 만기</span></div>
       <div class="${cls(S.me.value - START_MONEY)}" style="font-weight:800;font-size:20px">처음 1,000만원 대비 ${pctTxt((S.me.value / START_MONEY - 1) * 100)}</div>
-      ${mine.length ? `<div style="margin-top:14px">${mine.map(b => `<span class="chip" style="background:#fff2c4">${b.i} ${b.n}</span>`).join(' ')}</div>` : ''}</div>
+      ${mine.length ? `<div style="margin-top:14px">${mine.map(b => `<span class="chip" style="background:var(--gold-t);border-color:var(--gold)">${b.i} ${b.n}</span>`).join(' ')}</div>` : ''}</div>
     <h2>📈 내 자산 변화</h2>
     <div class="card"><svg viewBox="0 0 680 220" style="width:100%"><polyline points="${pts}" fill="none" stroke="var(--navy)" stroke-width="4" stroke-linejoin="round"/>
       ${vals.map((v, i) => `<circle cx="${40 + i * 120}" cy="${190 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 150}" r="6" fill="var(--gold)"/><text x="${40 + i * 120}" y="214" text-anchor="middle" font-size="13" fill="#646b80">${i === 0 ? '시작' : year(i)}</text><text x="${40 + i * 120}" y="${178 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 150}" text-anchor="middle" font-size="12" font-weight="700">${man(v)}</text>`).join('')}</svg></div>
     <h2>🏅 우리 반 어워드</h2><div class="badges">${badges.map(b => `<div class="badge"><div class="bi">${b.i}</div><div class="bn">${b.n}</div><div class="bw">${esc(b.who)}</div><div class="bd">${b.d}</div></div>`).join('')}</div>
     <h2>🏆 최종 순위</h2><div class="card"><table class="rank">${sorted.slice(0, 10).map((p, i) => `<tr class="${p.id === S.me.id ? 'me' : ''}"><td class="medal">${medal(i)}</td><td>${esc(p.nickname)}</td><td class="n">${man(p.value)}</td></tr>`).join('')}</table></div>
-    ${g.scenario === 'S1' ? `<div class="card" style="margin-top:20px;text-align:center;background:#18203d;color:#fff"><div style="font-size:40px">🗽</div><h2 style="margin:6px 0">2탄 "월스트리트 5년"이 기다리고 있어요!</h2><div style="opacity:.85">선생님이 2탄을 시작하면 새 게임 코드로 입장하세요.</div>
+    ${g.scenario === 'S1' ? `<div class="card" style="margin-top:20px;text-align:center;background:var(--navy);color:#fff"><div style="font-size:40px">🗽</div><h2 style="margin:6px 0">2탄 "월스트리트 5년"이 기다리고 있어요!</h2><div style="opacity:.85">선생님이 2탄을 시작하면 새 게임 코드로 입장하세요.</div>
       <button class="btn gold" style="margin-top:12px" onclick="localStorage.removeItem('sg_token');location.href=location.pathname">새 코드로 입장하기</button></div>` : ''}
     <p style="text-align:center;margin-top:20px"><a class="btn ghost" href="?rank">🌏 다른 반과 비교하기 (명예의 전당)</a></p></div>`;
 }
