@@ -375,6 +375,48 @@ table.rank tr.me{background:var(--gold-t)}
 .nh .ntag{background:var(--navy);color:#fff;border-radius:3px}
 .nh.brk{background:#FFF1F1}
 
+/* 학년 대회 */
+.banpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.banpick button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:12px 0;font-weight:800;font-size:16px;color:var(--navy);cursor:pointer}
+.banpick button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bangrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+.bancell{border:1.5px solid var(--line);border-radius:10px;padding:12px;text-align:center;background:#fff}
+.bancell b{display:block;font-family:var(--disp);font-weight:400;font-size:22px;color:var(--navy)}
+.bancell span{font-weight:700;color:var(--sub)}
+.bancell.on{border-color:var(--ok);background:#EAF7F0}
+.bprog{height:6px;background:#E3EDE8;border-radius:3px;margin-top:6px;overflow:hidden}.bprog i{display:block;height:100%;background:var(--ok)}
+.bigcount{font-family:var(--disp);font-size:56px;color:var(--navy);width:100%;text-align:center;line-height:1.1}.bigcount small{font-size:20px;margin-left:6px}
+#tchips{flex-direction:column}
+.banbox b{display:block;margin-bottom:8px}
+.banrow{display:grid;grid-template-columns:30px 42px 1fr 86px 40px;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.banrow.me{background:var(--gold-t);border-radius:6px;margin:0 -6px;padding:5px 6px}
+.banrow .bl{font-weight:800}.banrow .bv{text-align:right;font-family:var(--disp);font-size:15px}.banrow .bc{color:var(--sub);font-size:12px;text-align:right}
+.bbar{height:12px;background:#E3EDE8;border-radius:3px;overflow:hidden}.bbar i{display:block;height:100%;background:var(--navy)}
+.banrow.me .bbar i{background:var(--gold-d)}
+.standbox .stand-main{display:flex;gap:28px;flex-wrap:wrap}
+.srank{font-family:var(--disp);font-size:38px;color:var(--navy);line-height:1.1}.srank small{font-size:15px;color:var(--sub);margin-left:4px;font-family:'IBM Plex Sans KR',sans-serif;font-weight:700}
+.standwrap .card{margin-bottom:10px}
+.rankpill{background:#fff!important;color:var(--navy)!important;font-family:var(--disp);font-size:15px}.rankpill small{font-size:11px;opacity:.7}
+.sndbtn{font-size:16px;padding:5px 10px}
+.sndtip{display:flex;align-items:center;gap:8px;justify-content:center;margin:10px 0 0;font-size:13px;color:var(--sub)}
+.sndtip .mbtn{background:var(--navy)}
+.lobbybans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.tutlabel{background:var(--gold-t);border:1px solid var(--gold);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;text-align:center;margin-bottom:10px;color:var(--navy)}
+.tutov{z-index:70}.tutov .card{max-height:88vh;overflow:auto}
+.noticeov{z-index:80}
+.notice-card{max-width:440px!important;text-align:center;border:3px solid var(--gold)}
+.notice-card .ntop{font-family:var(--disp);font-size:24px;color:var(--seal);margin-bottom:10px}
+.notice-card .nmsg{font-size:20px;font-weight:700;line-height:1.5;margin-bottom:18px;white-space:pre-wrap}
+textarea.f{resize:vertical;font:inherit}
+body.hurry::after{content:'';position:fixed;inset:0;border:7px solid var(--up);pointer-events:none;z-index:60;animation:hurryflash .8s infinite}
+@keyframes hurryflash{50%{opacity:.1}}
+#hurrybar{position:fixed;left:0;right:0;top:0;z-index:65;background:var(--navy);color:#fff;text-align:center;font-weight:700;padding:10px 12px;font-size:15px}
+#hurrybar.nosub{background:var(--up);animation:hurryflash .8s infinite}
+body.mobile .bangrid{grid-template-columns:repeat(4,1fr);gap:6px}
+body.mobile .banrow{grid-template-columns:26px 36px 1fr 78px 34px;font-size:13px}
+body.mobile .srank{font-size:30px}
+body.mobile .rankpill{font-size:13px}
+@media (max-width:640px){.bangrid{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .pop{opacity:1!important}.grow{transform:none!important}
@@ -405,6 +447,7 @@ const cls = p => p > 0.0001 ? 'up' : p < -0.0001 ? 'down' : 'flat';
 const SCN = {
   S1: { name:'미래경제', tag:'1탄', start:2026, emoji:'📈', cards:['insurance','analyst'] },
   S2: { name:'월스트리트', tag:'2탄', start:2031, emoji:'🗽', cards:['insurance','analyst','factcheck','ipo'] },
+  S3: { name:'월스트리트 대회', tag:'학년 대회', start:2031, emoji:'🏆', cards:['insurance','analyst','factcheck','ipo'] },
 };
 let CUR = 'S1';
 const setScn = s => { CUR = SCN[s] ? s : 'S1'; };
@@ -428,7 +471,7 @@ function every(ms, fn) { timers.push(setInterval(fn, ms)); }
 
 async function loadCompanies() { COMPANIES = await q(sb.from('sg_companies').select('*').order('ord')); }
 const loadGame = id => q(sb.from('sg_games').select('*').eq('id', id).single());
-const loadPlayers = gid => q(sb.from('sg_players').select('id,number,nickname,value,cards_used,submitted_round').eq('game_id', gid).order('number'));
+const loadPlayers = gid => q(sb.from('sg_players').select('id,ban,number,nickname,value,cards_used,submitted_round').eq('game_id', gid).order('ban').order('number'));
 const loadReveals = gid => q(sb.from('sg_reveals').select('*').eq('game_id', gid).order('round'));
 const loadResults = gid => q(sb.from('sg_results').select('*').eq('game_id', gid).order('round'));
 
@@ -460,7 +503,7 @@ function roundMvp(results, players, r) {
   let best = null;
   results.filter(x => x.round === r).forEach(x => { const g = x.value_after / x.value_before - 1; if (!best || g > best.g) best = { g, id: x.player_id }; });
   if (!best) return null; const p = players.find(x => x.id === best.id);
-  return p ? { name: p.nickname, g: best.g * 100 } : null;
+  return p ? { name: pname(p), g: best.g * 100 } : null;
 }
 function mvpBox(m, r) {
   return m ? `<div class="mvp"><div class="big">🌟</div><div><div style="font-size:14px;opacity:.8;font-weight:700">${year(r)}년 올해의 투자왕</div><div style="font-size:24px;font-weight:900"><b>${esc(m.name)}</b> · ${pctTxt(m.g)}</div></div></div>` : '';
@@ -483,19 +526,27 @@ const INTRO2_EXTRA = [
   { e:'🗽', t:'2탄: 월스트리트 5년!', b:`<p>이번엔 무대가 <b>미국 주식시장</b>이에요.<br>스마트폰, AI 칩, 전기차, 햄버거, 콜라…<br>여러분이 아는 회사들과 <b>꼭 닮은</b> 가상 회사 11곳이 나와요.</p><p>2032년부터 2036년까지, 다시 <b>1,000만원</b>으로 시작해요.<br>이번 이야기는 <b>훨씬 더 롤러코스터</b>예요. 단단히 준비하세요!</p>` },
   { e:'🆕', t:'2탄에서 새로 생긴 것', b:`<ul><li><b>📊 S&P 지수펀드</b> — 여러 회사에 한 번에 나눠 투자하는 상품. 시장 평균만큼 움직여요.</li><li><b>🕵️ 팩트체크 카드</b> — 올해 나온 소문이 진짜인지 가짜인지 알려 줘요. 소문이 <b>진짜일 때도</b> 있어요!</li><li><b>🎟️ 공모주 청약권</b> — 새로 상장하는 회사에 투자하면 보너스 20%! (상장하는 해에만)</li><li><b>📢 속보 · 🎲 반전 사건</b>이 더 자주, 더 크게 터져요.</li></ul>` },
 ];
-function getIntro() { return CUR === 'S2' ? [...INTRO2_EXTRA, ...INTRO1.slice(1)] : INTRO1; }
+const INTRO3_EXTRA = [
+  { e:'🏆', t:'월스트리트 학년 대회에 온 걸 환영해요!', b:`<p>오늘은 <b>학년 전체</b>가 한꺼번에 겨뤄요.<br>모두 가상의 돈 <b>1,000만원</b>으로 2032년부터 5년 동안 투자해요.</p><p>2탄을 해 봤어도 이번엔 <b>뉴스도, 결과도 전부 새로워요.</b><br>외운 정답은 통하지 않아요!</p>` },
+  { e:'📱', t:'내 휴대폰이 곧 투자 화면', b:`<ul><li>선생님 화면을 보지 않아도 돼요. <b>모든 내용이 내 휴대폰에</b> 나와요.</li><li>위쪽에서 <b>내 등수</b>와 <b>반별 평균</b>을 실시간으로 확인해요.</li><li>마감 <b>30초 전</b>이 되면 화면이 번쩍여요. 그 전에 꼭 제출!</li><li>🔔 버튼으로 <b>효과음 · 음악</b>을 켜고 끌 수 있어요.</li><li>앱이 꺼져도 괜찮아요. <b>같은 반·번호·이름</b>으로 다시 들어오면 이어서 해요.</li></ul>` },
+  { e:'🏫', t:'개인전 + 반 대항전', b:`<p>5년 뒤 <b>돈이 가장 많은 사람</b>이 개인 우승!</p><p>그리고 <b>반 평균 금액</b>이 가장 높은 반이 반 대항전 우승이에요.<br>한 명의 대박보다 <b>모두의 꾸준함</b>이 중요해요.</p>` },
+];
+function getIntro() {
+  if (CUR === 'S3') return [...INTRO3_EXTRA, INTRO2_EXTRA[1], ...INTRO1.slice(1)];
+  return CUR === 'S2' ? [...INTRO2_EXTRA, ...INTRO1.slice(1)] : INTRO1;
+}
 function slidesHtml(id) {
   const INTRO = getIntro();
   return `<div class="slides" id="${id}">${INTRO.map((s, i) => `<div class="slide ${i ? '' : 'on'}"><div class="se">${s.e}</div><h2>${s.t}</h2>${s.b}</div>`).join('')}
     <div class="dots">${INTRO.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
     <div style="display:flex;gap:10px;justify-content:center"><button class="btn ghost" data-sl="-1">◀ 이전</button><button class="btn gold" data-sl="1">다음 ▶</button></div></div>`;
 }
-function bindSlides(id, onEnd) {
+function bindSlides(id, onEnd, onChange) {
   const INTRO = getIntro();
   const root = document.getElementById(id); if (!root) return; let i = 0;
   const show = n => {
     if (n >= INTRO.length) { if (onEnd) onEnd(); return; }
-    i = Math.max(0, n);
+    i = Math.max(0, n); if (onChange) onChange(i);
     root.querySelectorAll('.slide').forEach((s, k) => s.classList.toggle('on', k === i));
     root.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === i));
     root.querySelector('[data-sl="1"]').textContent = i === INTRO.length - 1 ? (onEnd ? '닫기 ✓' : '처음으로') : '다음 ▶';
@@ -505,11 +556,12 @@ function bindSlides(id, onEnd) {
   return root;
 }
 function showIntroModal() {
+  const sync = n => { if (typeof T !== 'undefined' && T.code) rpc('sg_teacher_tutorial', { p_code: T.code, p_pin: T.pin, p_slide: n }).catch(() => {}); };
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="card" style="max-width:1000px;padding:34px">${slidesHtml('isl')}</div>`;
+  m.innerHTML = `<div class="card" style="max-width:1000px;padding:34px"><div class="tutlabel">📱 지금 학생들 화면에도 같은 장면이 나오고 있어요</div>${slidesHtml('isl')}</div>`;
   document.body.appendChild(m);
-  const close = () => { document.removeEventListener('keydown', root._key); m.remove(); };
-  const root = bindSlides('isl', close);
+  const close = () => { document.removeEventListener('keydown', root._key); m.remove(); sync(null); };
+  const root = bindSlides('isl', close, sync); sync(0);
   document.addEventListener('keydown', root._key);
   m.onclick = e => { if (e.target === m) close(); };
 }
@@ -518,10 +570,28 @@ function seededOrder(list, seedStr) {
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   return list.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
+function banStats(players) {
+  const m = {}; players.forEach(p => { if (!p.ban) return; (m[p.ban] = m[p.ban] || { ban: p.ban, sum: 0, n: 0 }); m[p.ban].sum += p.value; m[p.ban].n++; });
+  return Object.values(m).map(b => ({ ban: b.ban, n: b.n, avg: b.sum / b.n })).sort((a, b) => b.avg - a.avg);
+}
+function banBars(bans, myBan, title) {
+  if (!bans || !bans.length) return '';
+  const mx = Math.max(...bans.map(b => b.avg)), mn = Math.min(...bans.map(b => b.avg));
+  return `<div class="card banbox"><b>${title || '🏫 반별 평균 금액'}</b>${bans.map((b, i) => {
+    const w = mx === mn ? 100 : 35 + (b.avg - mn) / (mx - mn) * 65;
+    return `<div class="banrow ${b.ban === myBan ? 'me' : ''}"><span class="bn2">${medal(i)}</span><span class="bl">${b.ban}반</span><div class="bbar"><i style="width:${w}%"></i></div><span class="bv">${man(b.avg)}</span><span class="bc">${b.n}명</span></div>`;
+  }).join('')}</div>`;
+}
+function standBox() {
+  const s = S.stand; if (!s) return '';
+  return `<div class="card standbox"><div class="stand-main"><div><div class="muted" style="font-weight:700">내 순위</div><div class="srank">${s.rank}<small>등 / ${s.total}명</small></div></div>
+    ${s.ban ? `<div><div class="muted" style="font-weight:700">${s.ban}반 안에서</div><div class="srank">${s.ban_rank}<small>등 / ${s.ban_total}명</small></div></div>` : ''}</div></div>
+    ${banBars(s.bans, s.ban)}`;
+}
 function twistBox(rv) {
   if (!rv) return '';
   let out = '';
-  if (rv.twist_title) out += `<div class="twist" style="margin:14px 0"><h2>${esc(rv.twist_title)}</h2><div style="font-size:17px">${esc(rv.twist_body || '')}</div><div style="font-size:13px;opacity:.8;margin-top:6px">이 사건은 우리 반에만 일어났어요!</div></div>`;
+  if (rv.twist_title) out += `<div class="twist" style="margin:14px 0"><h2>${esc(rv.twist_title)}</h2><div style="font-size:17px">${esc(rv.twist_body || '')}</div><div style="font-size:13px;opacity:.8;margin-top:6px">${CUR === 'S3' ? '이번 대회에만 일어난 사건이에요!' : '이 사건은 우리 반에만 일어났어요!'}</div></div>`;
   if (rv.breaking_title && rv.breaking_announced === false) out += `<div class="card" style="margin:14px 0;border-left:5px solid var(--up)"><b>🤫 발표되지 않았던 속보</b><div style="margin-top:4px">${esc(rv.breaking_title)}</div></div>`;
   return out;
 }
@@ -538,6 +608,7 @@ function qrSvg(text) {
   const q = qrcode(0, 'M'); q.addData(text); q.make();
   return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
 }
+const pname = p => p ? (p.ban ? `${p.ban}반 ${p.nickname}` : p.nickname) : '?';
 function topBar(right) {
   return `<div class="top"><div class="logo">${SCN[CUR].emoji} ${SCN[CUR].name} <b>5년</b>${CUR !== 'S1' ? ` <span class="pill gold hide-m" style="font-size:12px;padding:3px 9px">${SCN[CUR].tag}</span>` : ''}</div><div class="sp"></div>${right || ''}</div>`;
 }
@@ -545,7 +616,7 @@ function topBar(right) {
 // ---------- 배지 계산 ----------
 function computeBadges(players, results, reveals) {
   const byP = {}; players.forEach(p => byP[p.id] = results.filter(r => r.player_id === p.id));
-  const name = id => { const p = players.find(x => x.id === id); return p ? `${p.nickname}` : '?'; };
+  const name = id => pname(players.find(x => x.id === id));
   const best = (scoreFn, minScore = -Infinity) => {
     let bid = null, bs = -Infinity;
     players.forEach(p => { const s = scoreFn(byP[p.id], p); if (s > bs || (s === bs && bid && p.value > players.find(x => x.id === bid).value)) { bs = s; bid = p.id; } });
@@ -602,14 +673,14 @@ async function studentBoot() {
 function studentResumeAsk(tok, r) {
   setScn(r.game.scenario);
   app.innerHTML = topBar(Mobile.btn()) + `<div class="wrap center"><div class="card" style="max-width:460px;width:100%;text-align:center">
-    <div style="font-size:48px">🙋</div><h1>이 노트북에 하던 게임이 있어요</h1>
+    <div style="font-size:48px">🙋</div><h1>이 기기에 하던 게임이 있어요</h1>
     <div class="card" style="background:#f6f7fa;margin:16px 0;font-size:18px">
-      <b>${esc(r.game.class_name)}</b> · ${r.player.number}번 <b>${esc(r.player.nickname)}</b><br>
+      <b>${esc(r.game.class_name)}</b> · ${r.player.ban ? r.player.ban + '반 ' : ''}${r.player.number}번 <b>${esc(r.player.nickname)}</b><br>
       <span class="muted" style="font-size:15px">${r.game.phase === 'lobby' ? '시작 전' : year(r.game.round) + '년 진행 중'} · 자산 ${man(r.player.value)}</span></div>
     <p class="muted">내가 맞으면 이어서 하고, 아니면 새로 입장하세요.</p>
     <button class="btn gold big" style="width:100%" id="rs-yes">✅ 나 맞아요, 이어서 하기</button>
     <button class="btn ghost big" style="width:100%;margin-top:10px" id="rs-no">아니에요, 새로 입장하기</button></div></div>`;
-  document.getElementById('rs-yes').onclick = async () => { S.token = tok; S.key = ''; try { await studentRefresh(true); } catch (e) { toast(e.message, true); } };
+  document.getElementById('rs-yes').onclick = async () => { Sfx.unlock(); S.token = tok; S.key = ''; try { await studentRefresh(true); } catch (e) { toast(e.message, true); } };
   document.getElementById('rs-no').onclick = () => { localStorage.removeItem('sg_token'); studentJoin(); };
 }
 
@@ -620,20 +691,41 @@ function studentJoin(rejoin) {
     <h1>${rejoin ? '🔑 다시 입장하기' : '👋 게임 입장'}</h1>
     <div class="muted">${rejoin ? '선생님께 받은 재입장 코드를 입력하세요.' : '시작 자금 1,000만원으로 5년 동안 투자해 보세요!'}</div>
     <label class="l">게임 코드</label><input class="f" id="jcode" maxlength="4" value="${esc(code)}" placeholder="예: AB3K" style="text-transform:uppercase;font-weight:800;letter-spacing:4px">
-    <label class="l">번호</label><input class="f" id="jnum" type="number" min="1" max="99" placeholder="출석 번호">
+    <div id="jbanrow" style="display:none"><label class="l">반</label><div class="banpick">${[1,2,3,4,5,6,7,8].map(b => `<button type="button" data-ban="${b}">${b}반</button>`).join('')}</div></div>
+    <label class="l">번호</label><input class="f" id="jnum" type="number" inputmode="numeric" min="1" max="99" placeholder="출석 번호">
     ${rejoin ? `<label class="l">재입장 코드</label><input class="f" id="jshort" maxlength="8" placeholder="8자리">`
-             : `<label class="l">닉네임</label><input class="f" id="jnick" maxlength="12" placeholder="친구들에게 보일 이름 (12자 이내)">`}
+             : `<label class="l" id="jnicklabel">닉네임</label><input class="f" id="jnick" maxlength="12" placeholder="친구들에게 보일 이름 (12자 이내)">`}
+    <div class="muted" id="jcontest-tip" style="display:none;font-size:13px;margin-top:8px">중간에 앱이 꺼져도 <b>같은 반·번호·이름</b>으로 다시 들어오면 이어서 할 수 있어요.</div>
     <button class="btn gold big" style="width:100%;margin-top:20px" id="jgo">${rejoin ? '다시 들어가기' : '입장하기'}</button>
     <div style="text-align:center;margin-top:14px"><a href="#" id="jswap" class="muted" style="font-size:14px">${rejoin ? '처음 입장하기' : '재입장 코드가 있어요'}</a></div>
   </div></div>`;
   document.getElementById('jswap').onclick = e => { e.preventDefault(); studentJoin(!rejoin); };
+  let contest = false, ban = 0;
+  const checkCode = async () => {
+    const c = document.getElementById('jcode').value.trim().toUpperCase(); if (c.length !== 4) return;
+    try {
+      const g = (await q(sb.from('sg_games').select('contest,scenario,class_name').eq('code', c)))[0];
+      contest = !!(g && g.contest); if (g) { setScn(g.scenario); document.querySelector('.top .logo').outerHTML = topBar().match(/<div class="logo">.*?<\/div>/)[0]; }
+      document.getElementById('jbanrow').style.display = contest ? '' : 'none';
+      document.getElementById('jcontest-tip').style.display = contest ? '' : 'none';
+      const lb = document.getElementById('jnicklabel'), nk = document.getElementById('jnick');
+      if (lb && nk) { lb.textContent = contest ? '이름' : '닉네임'; nk.placeholder = contest ? '내 이름 (다시 들어올 때도 똑같이)' : '친구들에게 보일 이름 (12자 이내)'; nk.maxLength = contest ? 10 : 12; }
+      const sw = document.getElementById('jswap'); if (sw) sw.style.display = contest ? 'none' : '';
+    } catch (e) {}
+  };
+  document.getElementById('jcode').oninput = checkCode; checkCode();
+  document.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => { ban = +b.dataset.ban; document.querySelectorAll('[data-ban]').forEach(x => x.classList.toggle('on', x === b)); });
   document.getElementById('jgo').onclick = async () => {
+    Sfx.unlock();
     const c = document.getElementById('jcode').value.trim().toUpperCase();
     const n = parseInt(document.getElementById('jnum').value, 10);
     try {
+      if (contest && !ban) return toast('반을 골라 주세요.', true);
       const r = rejoin ? await rpc('sg_rejoin', { p_code:c, p_number:n, p_short:document.getElementById('jshort').value })
-                       : await rpc('sg_join', { p_code:c, p_number:n, p_nickname:document.getElementById('jnick').value });
+              : contest ? await rpc('sg_join2', { p_code:c, p_ban:ban, p_number:n, p_name:document.getElementById('jnick').value })
+                        : await rpc('sg_join', { p_code:c, p_number:n, p_nickname:document.getElementById('jnick').value });
       localStorage.setItem('sg_token', r.token); S.token = r.token; S.key = '';
+      if (r.resumed) toast('하던 기록을 찾았어요. 이어서 해요!');
       await studentRefresh(true);
     } catch (e) { toast(e.message, true); }
   };
@@ -654,12 +746,19 @@ async function studentRefresh(force) {
         S.card = S.sub.card; S.cardTarget = S.sub.card_target;
       }
     }
-    [S.reveals, S.news, S.quiz] = await Promise.all([loadReveals(S.game.id), rpc('sg_news', { p_code: S.game.code }),
-      S.game.phase === 'invest' ? rpc('sg_quiz', { p_code: S.game.code }) : null]);
-    if (onlyBreaking) toast('📢 속보가 발표됐어요! 뉴스를 확인하세요.');
+    const prevPhase = S.lastPhase; S.lastPhase = S.game.phase + S.game.round + (S.game.awards_shown ? 'a' : '');
+    [S.reveals, S.news, S.quiz, S.stand] = await Promise.all([loadReveals(S.game.id), rpc('sg_news', { p_code: S.game.code }),
+      S.game.phase === 'invest' ? rpc('sg_quiz', { p_code: S.game.code }) : null, rpc('sg_standing', { p_token: S.token }).catch(() => null)]);
+    if (onlyBreaking) { toast('📢 속보가 발표됐어요! 뉴스를 확인하세요.'); Sfx.play('breaking'); Sfx.buzz([100, 60, 100, 60, 250]); }
+    else if (prevPhase && prevPhase !== S.lastPhase) {
+      if (S.game.phase === 'invest') { Sfx.play('start'); Sfx.buzz(120); }
+      else if (S.game.phase === 'final' && S.game.awards_shown) Sfx.play('fanfare');
+    }
+    S.warned = 0; document.body.classList.remove('hurry'); const hb = document.getElementById('hurrybar'); if (hb) hb.remove();
     await studentRender();
-    studentWatch();
+    studentWatch(); Sfx.music();
   }
+  syncOverlays(S.game);
 }
 
 function studentLogout() {
@@ -668,28 +767,56 @@ function studentLogout() {
   if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
   S.token = null; S.key = ''; studentJoin();
 }
+async function studentPoll(fromRealtime) {
+  try {
+    const g = await loadGame(S.game.id);
+    if (gkey(g) !== S.key) {
+      if (S.refreshing) return; S.refreshing = true;
+      // 200명이 한꺼번에 몰리지 않도록 살짝 흩어서 불러오기
+      await new Promise(r => setTimeout(r, Math.random() * (fromRealtime ? 1500 : 600)));
+      try { await studentRefresh(); } finally { S.refreshing = false; }
+    } else { S.game = g; syncOverlays(g); }
+  } catch (e) {}
+}
 function studentWatch() {
   clearTimers();
-  every(4000, async () => {
-    try { const g = await loadGame(S.game.id); if (gkey(g) !== S.key) await studentRefresh(); else S.game = g; } catch (e) {}
-  });
-  if (S.game.phase === 'invest') every(1000, () => {
-    const el = document.getElementById('stimer'); if (!el || !S.game.deadline) return;
-    const left = Math.max(0, Math.round((new Date(S.game.deadline) - Date.now()) / 1000));
-    el.textContent = left > 0 ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '⏱ 곧 마감!';
-  });
+  every(3000, () => studentPoll(false));
+  if (S.game.phase === 'invest') every(1000, studentTick);
+  if (S.game.phase === 'lobby') every(10000, async () => { try { S.stand = await rpc('sg_standing', { p_token: S.token }); const el = document.getElementById('lobbybans'); if (el) el.innerHTML = lobbyBans(); } catch (e) {} });
   if (!S.chan) {
     S.chan = sb.channel('g-' + S.game.id).on('postgres_changes', { event:'UPDATE', schema:'public', table:'sg_games', filter:'id=eq.' + S.game.id },
-      () => studentRefresh().catch(() => {})).subscribe();
+      () => studentPoll(true)).subscribe();
   }
+}
+function studentTick() {
+  const el = document.getElementById('stimer'); if (!S.game.deadline) return;
+  const left = Math.max(0, Math.round((new Date(S.game.deadline) - Date.now()) / 1000));
+  if (el) el.textContent = left > 0 ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '⏱ 곧 마감!';
+  const hurry = left > 0 && left <= 30;
+  document.body.classList.toggle('hurry', hurry);
+  let bar = document.getElementById('hurrybar');
+  if (hurry) {
+    if (!bar) { bar = document.createElement('div'); bar.id = 'hurrybar'; document.body.appendChild(bar); }
+    bar.innerHTML = S.sub ? `⏰ ${left}초 남았어요! 제출 완료 ✅ 고칠 게 있으면 지금!` : `⏰ ${left}초 남았어요! <b>아직 제출하지 않았어요</b> — 지금 제출하세요!`;
+    bar.classList.toggle('nosub', !S.sub);
+    if (S.warned < 1) { S.warned = 1; Sfx.play('warn'); Sfx.buzz([250, 100, 250]); }
+    if (left <= 10 && S.warned < 2) { S.warned = 2; Sfx.play('warn'); Sfx.buzz([400]); }
+  } else if (bar) bar.remove();
+  if (left === 0 && Music.playing) Music.stop(1.5);
+}
+function lobbyBans() {
+  const s = S.stand; if (!s || !s.bans || !s.bans.length) return '';
+  return `<div class="lobbybans">${s.bans.slice().sort((a, b) => a.ban - b.ban).map(b => `<span class="chip ${b.ban === s.ban ? 'done' : ''}">${b.ban}반 ${b.n}명</span>`).join('')}</div>`;
 }
 
 function studentHeader() {
   const g = S.game;
   const yr = g.phase === 'lobby' ? '대기 중' : `${year(g.round)}년`;
-  return topBar(`<span class="pill hide-m">${esc(g.class_name)}</span><span class="pill">${yr}</span>
-    <span class="pill hide-m">${S.me.number}번 ${esc(S.me.nickname)}</span><span class="pill gold">💰 ${man(S.me.value)}</span>
-    ${Mobile.btn()}<button class="btn sm ghost hide-m" onclick="studentLogout()">나가기</button>`);
+  const st = S.stand;
+  return topBar(`<span class="pill hide-m">${esc(g.class_name)}</span><span class="pill hide-m">${yr}</span>
+    <span class="pill hide-m">${S.me.ban ? S.me.ban + '반 ' : ''}${S.me.number}번 ${esc(S.me.nickname)}</span><span class="pill gold">💰 ${man(S.me.value)}</span>
+    ${st && g.phase !== 'lobby' ? `<span class="pill rankpill">🏅 ${st.rank}<small>/${st.total}</small></span>` : ''}
+    ${Sfx.btn()}${Mobile.btn()}<button class="btn sm ghost hide-m" onclick="studentLogout()">나가기</button>`);
 }
 
 async function studentRender() {
@@ -700,6 +827,8 @@ async function studentRender() {
     app.innerHTML = studentHeader() + `<div class="wrap center"><div class="card" style="text-align:center;max-width:760px;width:100%">
       <div style="font-size:56px">⏳</div><h1>입장 완료!</h1>
       <p class="muted">선생님이 게임을 시작하면 ${year(1)}년 뉴스가 나와요.<br>지금 <b>${ps.length}명</b>이 들어와 있어요.</p>
+      <div id="lobbybans">${lobbyBans()}</div>
+      <div class="sndtip">${Sfx.btn()} <span>버튼을 눌러 <b>소리</b>를 켜고 끌 수 있어요 (🔔 효과음 → 🎵 음악까지 → 🔕 끔)</span></div>
       <div class="card" style="background:#f6f7fa;margin-top:16px">${slidesHtml('ssl')}</div></div></div>`;
     bindSlides('ssl');
     return;
@@ -735,7 +864,7 @@ function studentInvest() {
     const isUsed = used.includes(k) && !(k === 'analyst' && S.hint) && !(k === 'factcheck' && S.fact);
     return `<div class="item ${S.card === k ? 'sel' : ''} ${isUsed ? 'used' : ''}" id="it-${k}"><div class="it">${ic} ${t} ${isUsed ? '· 사용함' : ''}</div><div class="id">${d}</div>${isUsed ? '' : extra}</div>`;
   };
-  const extraHtml = `${S.quiz ? `<h2 id="sec-quiz">📝 올해의 경제 퀴즈 <span class="muted" style="font-size:14px;font-weight:600">· 맞히면 보너스 30만원!</span></h2>
+  const extraHtml = `<div class="standwrap">${S.game.round > 1 ? standBox() : ''}</div>${S.quiz ? `<h2 id="sec-quiz">📝 올해의 경제 퀴즈 <span class="muted" style="font-size:14px;font-weight:600">· 맞히면 보너스 30만원!</span></h2>
     <div class="card quiz"><div class="qq">${esc(S.quiz.question)}</div>
       ${S.quiz.options.map((o, i) => `<button class="qo ${S.quizAns === i + 1 ? 'sel' : ''}" data-q="${i + 1}">${i + 1}. ${esc(o)}</button>`).join('')}
       <div class="muted" style="font-size:13px" id="qmsg">${S.quizAns ? '✅ 답이 저장됐어요. 마감 전까지 바꿀 수 있어요.' : '보기를 누르면 바로 저장돼요.'}</div></div>` : ''}
@@ -770,7 +899,7 @@ function studentInvest() {
         <button data-d="10" data-c="${c.id}">+</button><button data-d="100" data-c="${c.id}" class="p100">+100</button></div>`;
     }).join('');
     app.innerHTML = studentHeader() + `<div class="mwrap" id="mwrap">
-      <div class="mtabs">${[['both','📰+🏢 같이'],['news','📰 뉴스'],['co','🏢 기업'],['extra','🃏 퀴즈·카드']].map(([k, t]) => `<button data-mv="${k}" class="${view === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="mtabs">${[['both','📰+🏢 같이'],['news','📰 뉴스'],['co','🏢 기업'],['extra','🃏 퀴즈·순위']].map(([k, t]) => `<button data-mv="${k}" class="${view === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="mview v-${view}">
         <section class="mpane mnews"><div class="mph">📰 ${year(r)}년 뉴스 <span id="stimer" class="mtimer"></span><span class="muted" style="font-weight:600;font-size:11px;margin-left:auto">눌러서 자세히</span></div>
           ${thisNews.map((n, i) => headline(n, i)).join('')}
@@ -892,6 +1021,7 @@ async function studentReveal() {
   const res = yr.find(x => x.player_id === S.me.id); const mvp = roundMvp(yr, ps, g.round); const rank = ps.slice().sort((a, b) => b.value - a.value).findIndex(p => p.id === S.me.id);
   const rv = S.reveals.find(x => x.round === g.round);
   const ch = res ? (res.value_after / res.value_before - 1) * 100 : 0;
+  if (S.revealSound !== g.round + ':' + g.phase) { S.revealSound = g.round + ':' + g.phase; setTimeout(() => Sfx.play(ch >= 0 ? 'good' : 'bad'), 300); }
   app.innerHTML = studentHeader() + `<div class="wrap">
     <h1>📅 ${year(g.round)}년이 지났어요</h1>
     ${rv && rv.shock_title ? `<div class="shock" style="margin:14px 0"><h2>${esc(rv.shock_title)}</h2><div>${esc(rv.shock_body)}</div></div>` : ''}
@@ -900,11 +1030,12 @@ async function studentReveal() {
       <div class="card"><div class="muted" style="font-weight:700">내 자산</div>
         <div class="asset">${man(S.me.value)}<span class="stamp">${year(g.round)} 결산</span></div>
         <div class="${cls(ch)}" style="font-weight:800;font-size:18px">${res ? `${man(res.value_before)} → ${pctTxt(ch)}` : ''}</div>
-        <div style="margin-top:10px;font-weight:800">🏅 우리 반 ${rank + 1}등 / ${ps.length}명</div></div>
+        <div style="margin-top:10px;font-weight:800">${S.stand && S.stand.ban ? `🏅 전체 ${S.stand.rank}등 / ${S.stand.total}명 · ${S.stand.ban}반 안 ${S.stand.ban_rank}등` : `🏅 우리 반 ${rank + 1}등 / ${ps.length}명`}</div></div>
       <div class="card">${res ? myLine(res, S.reveals) : '<div class="muted">이번 해에는 참여 기록이 없어요.</div>'}
         ${res && !Object.keys(res.alloc).length ? '<div class="muted" style="margin-top:8px">투자를 제출하지 않아 모두 예금에 들어갔어요.</div>' : ''}</div>
     </div>
     <div style="margin-top:14px">${mvpBox(mvp, g.round)}</div>
+    ${S.stand && S.stand.ban ? `<div style="margin-top:14px">${banBars(S.stand.bans, S.stand.ban)}</div>` : ''}
     <h2>📊 ${year(g.round)}년 주가 변화</h2>
     <div class="card">${(rv ? rv.effects : []).slice().sort((a, b) => b.pct - a.pct).map(e => `<div class="rv" style="grid-template-columns:170px 1fr 80px">
       <div class="nm" style="font-weight:800">${co(e.company).emoji} ${esc(co(e.company).name)}</div><div class="muted ex" style="font-size:14px">${esc(e.explain)}</div><div class="pc ${cls(e.pct)}">${pctTxt(e.pct)}</div></div>`).join('')}</div>
@@ -920,22 +1051,23 @@ async function studentFinal() {
   const [ps, results] = await Promise.all([loadPlayers(g.id), loadResults(g.id)]);
   const sorted = ps.slice().sort((a, b) => b.value - a.value); const rank = sorted.findIndex(p => p.id === S.me.id);
   const badges = computeBadges(ps, results, S.reveals);
-  const mine = badges.filter(b => b.who === S.me.nickname);
+  const mine = badges.filter(b => b.who === pname(S.me));
   const my = results.filter(r => r.player_id === S.me.id).sort((a, b) => a.round - b.round);
   const vals = [START_MONEY, ...my.map(r => r.value_after)];
   const mx = Math.max(...vals), mn = Math.min(...vals);
   const pts = vals.map((v, i) => `${40 + i * 120},${190 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 150}`).join(' ');
   app.innerHTML = studentHeader() + `<div class="wrap">
     <div class="card" style="text-align:center;padding:34px"><div style="font-size:60px">${rank < 3 ? medal(rank) : '🎉'}</div>
-      <h1>5년 투자 끝! 우리 반 ${rank + 1}등</h1>
+      <h1>5년 투자 끝! ${S.stand && S.stand.ban ? `전체 ${rank + 1}등 / ${sorted.length}명` : `우리 반 ${rank + 1}등`}</h1>
       <div class="asset" style="font-size:48px">${man(S.me.value)}<span class="stamp">5년 만기</span></div>
       <div class="${cls(S.me.value - START_MONEY)}" style="font-weight:800;font-size:20px">처음 1,000만원 대비 ${pctTxt((S.me.value / START_MONEY - 1) * 100)}</div>
       ${mine.length ? `<div style="margin-top:14px">${mine.map(b => `<span class="chip" style="background:var(--gold-t);border-color:var(--gold)">${b.i} ${b.n}</span>`).join(' ')}</div>` : ''}</div>
     <h2>📈 내 자산 변화</h2>
     <div class="card"><svg viewBox="0 0 680 220" style="width:100%"><polyline points="${pts}" fill="none" stroke="var(--navy)" stroke-width="4" stroke-linejoin="round"/>
       ${vals.map((v, i) => `<circle cx="${40 + i * 120}" cy="${190 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 150}" r="6" fill="var(--gold)"/><text x="${40 + i * 120}" y="214" text-anchor="middle" font-size="13" fill="#646b80">${i === 0 ? '시작' : year(i)}</text><text x="${40 + i * 120}" y="${178 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 150}" text-anchor="middle" font-size="12" font-weight="700">${man(v)}</text>`).join('')}</svg></div>
-    <h2>🏅 우리 반 어워드</h2><div class="badges">${badges.map(b => `<div class="badge"><div class="bi">${b.i}</div><div class="bn">${b.n}</div><div class="bw">${esc(b.who)}</div><div class="bd">${b.d}</div></div>`).join('')}</div>
-    <h2>🏆 최종 순위</h2><div class="card"><table class="rank">${sorted.slice(0, 10).map((p, i) => `<tr class="${p.id === S.me.id ? 'me' : ''}"><td class="medal">${medal(i)}</td><td>${esc(p.nickname)}</td><td class="n">${man(p.value)}</td></tr>`).join('')}</table></div>
+    ${S.stand && S.stand.ban ? `<h2>🏫 반 대항전 최종 결과</h2>${banBars(banStats(ps), S.me.ban, '🏫 반 평균 금액 순위')}` : ''}
+    <h2>🏅 ${g.contest ? '대회 특별상' : '우리 반 어워드'}</h2><div class="badges">${badges.map(b => `<div class="badge"><div class="bi">${b.i}</div><div class="bn">${b.n}</div><div class="bw">${esc(b.who)}</div><div class="bd">${b.d}</div></div>`).join('')}</div>
+    <h2>🏆 최종 순위</h2><div class="card"><table class="rank">${sorted.slice(0, 10).map((p, i) => `<tr class="${p.id === S.me.id ? 'me' : ''}"><td class="medal">${medal(i)}</td><td>${esc(pname(p))}</td><td class="n">${man(p.value)}</td></tr>`).join('')}</table></div>
     ${g.scenario === 'S1' ? `<div class="card" style="margin-top:20px;text-align:center;background:var(--navy);color:#fff"><div style="font-size:40px">🗽</div><h2 style="margin:6px 0">2탄 "월스트리트 5년"이 기다리고 있어요!</h2><div style="opacity:.85">선생님이 2탄을 시작하면 새 게임 코드로 입장하세요.</div>
       <button class="btn gold" style="margin-top:12px" onclick="localStorage.removeItem('sg_token');location.href=location.pathname">새 코드로 입장하기</button></div>` : ''}
     <p style="text-align:center;margin-top:20px"><a class="btn ghost" href="?rank">🌏 다른 반과 비교하기 (명예의 전당)</a></p></div>`;
@@ -983,8 +1115,9 @@ async function teacherLoginScreen() {
       <label class="l">시즌</label>
       <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
         <button class="btn big gold" data-scn="S1">📈 1탄<br><span style="font-size:13px;font-weight:600">미래경제 5년</span></button>
-        <button class="btn big" data-scn="S2">🗽 2탄<br><span style="font-size:13px;font-weight:600">월스트리트 5년</span></button></div>
-      <div class="muted" style="font-size:13px;margin-top:8px">시즌을 누르면 바로 게임이 만들어져요. 2탄은 1탄을 해 본 반에 추천해요.</div></div>
+        <button class="btn big" data-scn="S2">🗽 2탄<br><span style="font-size:13px;font-weight:600">월스트리트 5년</span></button>
+        <button class="btn big" data-scn="S3" style="grid-column:1 / 3;background:var(--seal);box-shadow:0 3px 0 #7d2516">🏆 학년 대회<br><span style="font-size:13px;font-weight:600">월스트리트 대회판 · 반·번호·이름으로 입장 · 최대 8반</span></button></div>
+      <div class="muted" style="font-size:13px;margin-top:8px">시즌을 누르면 바로 게임이 만들어져요. 학년 대회는 이름 칸에 "3학년 대회"처럼 적어 주세요.</div></div>
     <div class="card"><h1>▶️ 이어서 진행하기</h1><div class="muted">만들어 둔 게임을 다시 열어요.</div>
       <label class="l">게임 코드</label><input class="f" id="lcode" maxlength="4" style="text-transform:uppercase">
       <label class="l">교사 비밀번호</label><input class="f" id="lpin" type="password">
@@ -1030,7 +1163,8 @@ function teacherWatch() {
   every(3000, () => teacherRefresh().catch(() => {}));
   if (T.game.phase === 'invest') every(500, teacherTimer);
   if (!T.chan) T.chan = sb.channel('t-' + T.game.id)
-    .on('postgres_changes', { event:'*', schema:'public', table:'sg_players', filter:'game_id=eq.' + T.game.id }, () => teacherRefresh().catch(() => {}))
+    .on('postgres_changes', { event:'*', schema:'public', table:'sg_players', filter:'game_id=eq.' + T.game.id }, () => {
+      if (T.rtTimer) return; T.rtTimer = setTimeout(() => { T.rtTimer = null; teacherRefresh().catch(() => {}); }, 1500); })
     .subscribe();
 }
 function teacherTimer() {
@@ -1051,7 +1185,7 @@ function teacherHeader() {
     <span class="pill">${g.phase === 'lobby' ? '대기 중' : year(g.round) + '년 · ' + g.round + '/' + g.max_round}</span>
     <span class="pill" id="tcount">👥 ${T.players.length}명</span>
     <button class="btn sm ghost" id="tmusic"></button><input type="range" id="tvol" min="0" max="1" step="0.05" value="${Music.vol}" title="음악 크기" style="width:80px">
-    <button class="btn sm ghost" id="tmanage">학생 관리</button><button class="btn sm ghost" id="tout">반 목록</button>`);
+    <button class="btn sm gold" id="tnotice">📢 공지</button><button class="btn sm ghost" id="tmanage">학생 관리</button><button class="btn sm ghost" id="tout">반 목록</button>`);
 }
 function minutesSel() {
   return `<select class="f" id="tmin" style="width:auto;display:inline-block">${[2,3,4,5,7,10].map(m => `<option ${m === T.minutes ? 'selected' : ''} value="${m}">투자 시간 ${m}분</option>`).join('')}</select>`;
@@ -1064,6 +1198,7 @@ function bindTeacherCommon() {
   document.getElementById('tvol').oninput = e => Music.setVol(+e.target.value);
   Music.updateBtn();
   document.getElementById('tmanage').onclick = teacherManage;
+  document.getElementById('tnotice').onclick = teacherNotice;
   const tm = document.getElementById('tmin'); if (tm) tm.onchange = () => T.minutes = +tm.value;
   const st = document.getElementById('tstart');
   if (st) st.onclick = async () => { Music.init(); st.disabled = true; try { await rpc('sg_teacher_start', { p_code: T.code, p_pin: T.pin, p_minutes: T.minutes }); await teacherRefresh(); } catch (e) { toast(e.message, true); st.disabled = false; } };
@@ -1076,10 +1211,26 @@ function bindTeacherCommon() {
     Music.stop(1.2); cl.disabled = true; try { await rpc('sg_teacher_close', { p_code: T.code, p_pin: T.pin }); await teacherRefresh(); } catch (e) { toast(e.message, true); cl.disabled = false; }
   };
 }
+function banGrid(mode) {
+  const g = T.game, by = {};
+  for (let b = 1; b <= 8; b++) by[b] = { n: 0, s: 0 };
+  T.players.forEach(p => { if (p.ban && by[p.ban]) { by[p.ban].n++; if (p.submitted_round === g.round) by[p.ban].s++; } });
+  return `<div class="bangrid">${Object.entries(by).map(([b, v]) => mode === 'lobby'
+    ? `<div class="bancell ${v.n ? 'on' : ''}"><b>${b}반</b><span>${v.n}명</span></div>`
+    : `<div class="bancell ${v.n && v.s === v.n ? 'on' : ''}"><b>${b}반</b><span>${v.s} / ${v.n}</span><div class="bprog"><i style="width:${v.n ? v.s / v.n * 100 : 0}%"></i></div></div>`).join('')}</div>`;
+}
 function teacherLive() {
   const c = document.getElementById('tcount'); if (c) c.textContent = `👥 ${T.players.length}명`;
   const chips = document.getElementById('tchips'); if (!chips) return;
-  if (T.game.phase === 'lobby') chips.innerHTML = T.players.map(p => `<span class="chip done">${p.number}. ${esc(p.nickname)}</span>`).join('') || '<span class="muted">아직 아무도 없어요</span>';
+  if (T.game.contest) {
+    if (T.game.phase === 'lobby') chips.innerHTML = `<div class="bigcount">${T.players.length}<small>명 입장</small></div>` + banGrid('lobby');
+    if (T.game.phase === 'invest') {
+      const n = T.players.filter(p => p.submitted_round === T.game.round).length;
+      chips.innerHTML = banGrid('invest'); document.getElementById('tsubn').textContent = `${n} / ${T.players.length}명 제출`;
+    }
+    return;
+  }
+  if (T.game.phase === 'lobby') chips.innerHTML = T.players.map(p => `<span class="chip done">${p.number}. ${esc(pname(p))}</span>`).join('') || '<span class="muted">아직 아무도 없어요</span>';
   if (T.game.phase === 'invest') {
     const n = T.players.filter(p => p.submitted_round === T.game.round).length;
     chips.innerHTML = T.players.map(p => `<span class="chip ${p.submitted_round === T.game.round ? 'done' : ''}">${p.number}. ${esc(p.nickname)}</span>`).join('');
@@ -1135,7 +1286,7 @@ function rankTable(list, prevMap, limit) {
   const prevRank = {}; Object.entries(prevMap).sort((a, b) => b[1] - a[1]).forEach(([id], i) => prevRank[id] = i);
   return `<table class="rank"><tr><th></th><th>이름</th><th style="text-align:right">자산</th>${showYr ? '<th style="text-align:right">올해</th>' : '<th style="text-align:right">5년 수익률</th>'}</tr>${list.slice(0, limit).map((p, i) => {
     const pv = showYr ? prevMap[p.id] : START_MONEY; const ch = pv ? (p.value / pv - 1) * 100 : 0;
-    return `<tr><td class="medal">${medal(i)}</td><td style="font-weight:700">${esc(p.nickname)}${showYr && prevRank[p.id] !== undefined && prevRank[p.id] !== i ? `<span class="mv ${prevRank[p.id] > i ? 'up' : 'down'}">${prevRank[p.id] > i ? '▲' : '▼'}${Math.abs(prevRank[p.id] - i)}</span>` : ''}</td><td class="n">${man(p.value)}</td><td class="n ${cls(ch)}">${pv ? pctTxt(ch) : '-'}</td></tr>`;
+    return `<tr><td class="medal">${medal(i)}</td><td style="font-weight:700">${esc(pname(p))}${showYr && prevRank[p.id] !== undefined && prevRank[p.id] !== i ? `<span class="mv ${prevRank[p.id] > i ? 'up' : 'down'}">${prevRank[p.id] > i ? '▲' : '▼'}${Math.abs(prevRank[p.id] - i)}</span>` : ''}</td><td class="n">${man(p.value)}</td><td class="n ${cls(ch)}">${pv ? pctTxt(ch) : '-'}</td></tr>`;
   }).join('')}</table>`;
 }
 function teacherReveal() {
@@ -1165,7 +1316,8 @@ function teacherReveal() {
     <div class="${animate ? 'pop' : ''}" ${d(after)} style="margin-top:16px">${mvpBox(roundMvp(T.results, T.players, g.round), g.round)}</div>
     ${rv && rv.quiz ? `<div class="${animate ? 'pop' : ''}" ${d(after + .4)} style="margin-top:16px">${quizAnswerBox(rv.quiz)}</div>` : ''}
     <div class="grid g2 ${animate ? 'pop' : ''}" ${d(after + .8)} style="margin-top:16px">
-      <div class="card"><h2 style="margin-top:0">🏆 우리 반 순위 TOP 10</h2>${rankTable(sorted, prev, 10)}</div>
+      <div class="card"><h2 style="margin-top:0">🏆 ${g.contest ? '전체' : '우리 반'} 순위 TOP 10</h2>${rankTable(sorted, prev, 10)}</div>
+      ${g.contest ? banBars(banStats(T.players), 0, '🏫 반별 평균 금액') : ''}
       <div class="card" style="background:#fffaea"><h2 style="margin-top:0">💡 올해의 교훈</h2><div style="font-size:19px;line-height:1.7">${esc(rv ? rv.summary : '')}</div>
         <div style="margin-top:20px">${isFinal ? `<button class="btn gold big" id="tfinal">🎉 최종 시상식 보기</button>` : `${minutesSel()} <button class="btn gold big" id="tstart">▶ ${year(g.round + 1)}년 시작</button>`}</div></div>
     </div></div>`;
@@ -1181,12 +1333,13 @@ function teacherAwards() {
   const sorted = T.players.slice().sort((a, b) => b.value - a.value);
   const badges = computeBadges(T.players, T.results, T.reveals);
   const avg = T.players.length ? T.players.reduce((s, p) => s + p.value, 0) / T.players.length : 0;
-  const pod = [1, 0, 2].map(i => sorted[i] ? `<div class="pd pop" style="animation-delay:${[1.2, 2.4, .4][[1, 0, 2].indexOf(i)]}s"><div style="font-size:22px;font-weight:900">${esc(sorted[i].nickname)}</div><div class="muted" style="font-weight:700;margin-bottom:8px">${man(sorted[i].value)}</div><div class="blk" style="height:${[170, 120, 90][i]}px">${medal(i)}</div></div>` : '').join('');
+  const pod = [1, 0, 2].map(i => sorted[i] ? `<div class="pd pop" style="animation-delay:${[1.2, 2.4, .4][[1, 0, 2].indexOf(i)]}s"><div style="font-size:22px;font-weight:900">${esc(pname(sorted[i]))}</div><div class="muted" style="font-weight:700;margin-bottom:8px">${man(sorted[i].value)}</div><div class="blk" style="height:${[170, 120, 90][i]}px">${medal(i)}</div></div>` : '').join('');
   app.innerHTML = teacherHeader() + `<div class="wrap"><h1 style="font-size:38px;text-align:center">🎉 5년 투자 최종 시상식</h1>
-    <p class="muted" style="text-align:center;font-size:18px">우리 반 평균 자산 <b>${man(avg)}</b> (${pctTxt((avg / START_MONEY - 1) * 100)})</p>
+    <p class="muted" style="text-align:center;font-size:18px">${T.game.contest ? '전체' : '우리 반'} 평균 자산 <b>${man(avg)}</b> (${pctTxt((avg / START_MONEY - 1) * 100)})</p>
     <div class="podium">${pod}</div>
+    ${T.game.contest ? `<h2>🏫 반 대항전 최종 순위</h2>${banBars(banStats(T.players), 0, '🏫 반 평균 금액 순위')}` : ''}
     <h2>🏅 특별상</h2><div class="badges">${badges.map((b, i) => `<div class="badge pop" style="animation-delay:${3 + i * .5}s"><div class="bi">${b.i}</div><div class="bn">${b.n}</div><div class="bw">${esc(b.who)}</div><div class="bd">${b.d}</div></div>`).join('')}</div>
-    <h2>전체 순위</h2><div class="card">${rankTable(sorted, {}, 99)}</div>
+    <h2>전체 순위</h2><div class="card">${rankTable(sorted, {}, T.game.contest ? 30 : 99)}</div>
     <p style="text-align:center;margin-top:24px">${T.game.scenario === 'S1' ? `<button class="btn gold big" id="tseason2" style="margin-right:10px">🗽 2탄 시작하기</button>` : ''}<a class="btn big" href="?rank" target="_blank">🌏 다른 반과 비교 (명예의 전당)</a></p>
     ${T.game.scenario === 'S1' ? '<p class="muted" style="text-align:center">2탄은 미국 주식시장이 무대예요. 새 게임 코드가 생기니 학생들에게 새 코드로 입장하라고 알려 주세요.</p>' : ''}</div>`;
   bindTeacherCommon();
@@ -1197,12 +1350,29 @@ function teacherAwards() {
     catch (e) { toast(e.message, true); }
   };
 }
+function teacherNotice() {
+  const m = document.createElement('div'); m.className = 'modal';
+  const tpl = ['지금 바로 투자를 제출해 주세요!', '곧 다음 해가 시작돼요. 화면을 켜 두세요.', '화면이 멈췄다면 새로고침한 뒤 같은 반·번호·이름으로 들어오세요.', '속보를 꼭 확인하세요!', '잠시 후 최종 시상식이 시작돼요.'];
+  m.innerHTML = `<div class="card" style="max-width:560px"><div style="display:flex;align-items:center"><h1 style="flex:1">📢 학생들에게 공지</h1><button class="btn sm ghost" id="nx">닫기</button></div>
+    <p class="muted" style="margin-top:0">보내면 모든 학생 화면에 바로 팝업으로 떠요. ${T.game.notice ? `<br>지금 떠 있는 공지: <b>${esc(T.game.notice)}</b>` : ''}</p>
+    <textarea class="f" id="ntext" rows="3" maxlength="200" placeholder="학생들에게 보낼 말을 적어 주세요"></textarea>
+    <div class="chips" style="margin:10px 0">${tpl.map(t => `<button class="chip" data-tpl="${esc(t)}" style="cursor:pointer">${esc(t)}</button>`).join('')}</div>
+    <div style="display:flex;gap:8px"><button class="btn gold big" id="nsend" style="flex:1">공지 보내기</button><button class="btn ghost big" id="nclear">공지 내리기</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector('#nx').onclick = () => m.remove();
+  m.onclick = e => { if (e.target === m) m.remove(); };
+  m.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { m.querySelector('#ntext').value = b.dataset.tpl; });
+  const send = async t => { try { await rpc('sg_teacher_notice', { p_code: T.code, p_pin: T.pin, p_text: t }); toast(t ? '공지를 보냈어요.' : '공지를 내렸어요.'); m.remove(); }
+    catch (e) { toast(e.message, true); } };
+  m.querySelector('#nsend').onclick = () => { const t = m.querySelector('#ntext').value.trim(); if (!t) return toast('공지 내용을 적어 주세요.', true); send(t); };
+  m.querySelector('#nclear').onclick = () => send('');
+}
 function teacherManage() {
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="card"><div style="display:flex;align-items:center"><h1 style="flex:1">👥 학생 관리</h1><button class="btn sm ghost" id="mx">닫기</button></div>
-    <p class="muted">학생이 기기를 바꿨거나 창을 닫아 다시 못 들어오면 <b>재입장 코드</b>를 알려 주세요. 기록은 그대로 유지돼요. 번호를 잘못 입력한 학생은 삭제 후 다시 입장시키면 돼요.</p>
-    <table class="rank">${T.players.map(p => `<tr><td>${p.number}</td><td style="font-weight:700">${esc(p.nickname)}</td><td class="n">${man(p.value)}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-re="${p.number}">재입장 코드</button> <button class="btn sm ghost" data-del="${p.number}" style="color:var(--up)">삭제</button></td></tr>`).join('') || '<tr><td class="muted">아직 학생이 없어요</td></tr>'}</table></div>`;
+    <p class="muted">${T.game.contest ? '대회에서는 학생이 <b>같은 반·번호·이름</b>으로 다시 들어오면 기록이 이어져요. 반·번호를 잘못 넣은 학생은 삭제한 뒤 다시 입장하게 하세요.' : '학생이 기기를 바꿨거나 창을 닫아 다시 못 들어오면 <b>재입장 코드</b>를 알려 주세요. 기록은 그대로 유지돼요. 번호를 잘못 입력한 학생은 삭제 후 다시 입장시키면 돼요.'}</p>
+    <table class="rank">${T.players.map(p => `<tr><td>${p.ban ? p.ban + '반 ' : ''}${p.number}번</td><td style="font-weight:700">${esc(p.nickname)}</td><td class="n">${man(p.value)}</td>
+      <td style="text-align:right;white-space:nowrap">${T.game.contest ? '' : `<button class="btn sm ghost" data-re="${p.number}">재입장 코드</button> `}<button class="btn sm ghost" data-del="${p.number}" data-ban="${p.ban}" style="color:var(--up)">삭제</button></td></tr>`).join('') || '<tr><td class="muted">아직 학생이 없어요</td></tr>'}</table></div>`;
   document.body.appendChild(m);
   m.querySelector('#mx').onclick = () => m.remove();
   m.onclick = e => { if (e.target === m) m.remove(); };
@@ -1211,8 +1381,10 @@ function teacherManage() {
     catch (e) { toast(e.message, true); }
   });
   m.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    if (!confirm(`${b.dataset.del}번 학생을 삭제할까요? 기록도 함께 지워져요.`)) return;
-    try { await rpc('sg_teacher_remove_player', { p_code: T.code, p_pin: T.pin, p_number: +b.dataset.del }); m.remove(); await teacherRefresh(); }
+    const bn = +b.dataset.ban;
+    if (!confirm(`${bn ? bn + '반 ' : ''}${b.dataset.del}번 학생을 삭제할까요? 기록도 함께 지워져요.`)) return;
+    try { await (bn ? rpc('sg_teacher_remove_player2', { p_code: T.code, p_pin: T.pin, p_ban: bn, p_number: +b.dataset.del })
+                    : rpc('sg_teacher_remove_player', { p_code: T.code, p_pin: T.pin, p_number: +b.dataset.del })); m.remove(); await teacherRefresh(); }
     catch (e) { toast(e.message, true); }
   });
 }
@@ -1299,6 +1471,73 @@ const Music = {
 };
 
 // =====================================================
+//     휴대폰 효과음 (학생)
+// =====================================================
+const Sfx = {
+  mode: localStorage.getItem('sg_snd') || 'fx',          // fx | all | off
+  g: null,
+  unlock() { Music.init(); if (Music.ctx && !this.g) { this.g = Music.ctx.createGain(); this.g.gain.value = 0.5; this.g.connect(Music.ctx.destination); } },
+  label() { return { fx: '🔔', all: '🎵', off: '🔕' }[this.mode]; },
+  title() { return { fx: '효과음 켜짐', all: '음악+효과음 켜짐', off: '소리 꺼짐' }[this.mode]; },
+  cycle() {
+    this.unlock(); this.mode = { fx: 'all', all: 'off', off: 'fx' }[this.mode]; localStorage.setItem('sg_snd', this.mode);
+    document.querySelectorAll('.sndbtn').forEach(b => { b.textContent = this.label(); b.title = this.title(); });
+    toast(this.title()); this.music(); if (this.mode !== 'off') this.play('ding');
+  },
+  music() {
+    const want = this.mode === 'all' && S.game && S.game.phase === 'invest' && S.game.deadline && new Date(S.game.deadline) > Date.now();
+    if (want) { Music.on = true; Music.start(); } else if (Music.playing) Music.stop(0.8);
+  },
+  btn() { return `<button class="mbtn sndbtn" title="${this.title()}" onclick="Sfx.cycle()">${this.label()}</button>`; },
+  tone(seq, type = 'sine', vol = 0.25) {
+    if (this.mode === 'off') return; this.unlock(); const c = Music.ctx; if (!c || !this.g || c.state !== 'running') return;
+    let t = c.currentTime + 0.03;
+    seq.forEach(([m, d]) => { if (m) { const o = c.createOscillator(), gg = c.createGain(); o.type = type; o.frequency.value = Music.hz(m);
+      gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(vol, t + 0.01); gg.gain.exponentialRampToValueAtTime(0.0001, t + d * 1.6);
+      o.connect(gg); gg.connect(this.g); o.start(t); o.stop(t + d * 1.7); } t += d; });
+  },
+  play(k) {
+    const S_ = { start: [[[72,.12],[76,.12],[79,.12],[84,.3]], 'triangle'], breaking: [[[84,.1],[0,.05],[84,.1],[0,.05],[91,.25]], 'square', .12],
+      warn: [[[88,.12],[0,.08],[88,.12],[0,.08],[88,.12]], 'square', .14], good: [[[72,.1],[76,.1],[79,.1],[84,.4]], 'triangle'],
+      bad: [[[76,.15],[72,.15],[67,.35]], 'triangle'], ding: [[[84,.15],[79,.4]], 'sine', .3], fanfare: [[[72,.12],[72,.12],[72,.12],[76,.3],[79,.15],[84,.5]], 'triangle'] }[k];
+    if (S_) this.tone(S_[0], S_[1], S_[2]);
+  },
+  buzz(p) { try { if (this.mode !== 'off' && navigator.vibrate) navigator.vibrate(p); } catch (e) {} },
+};
+document.addEventListener('pointerdown', () => { if (!document.body.classList.contains('teacher')) Sfx.unlock(); }, { passive: true });
+
+// =====================================================
+//     소개 동기화 · 공지 (학생 쪽)
+// =====================================================
+function syncOverlays(g) {
+  if (!g || document.body.classList.contains('teacher')) return;
+  // 소개 슬라이드: 선생님이 넘기는 대로
+  let ov = document.getElementById('tutov');
+  if (g.tutorial_slide !== null && g.tutorial_slide !== undefined) {
+    if (!ov) {
+      ov = document.createElement('div'); ov.className = 'modal tutov'; ov.id = 'tutov';
+      ov.innerHTML = `<div class="card" style="max-width:760px;padding:24px"><div class="tutlabel">📖 선생님이 게임 방법을 설명하고 있어요</div>${slidesHtml('tsl')}</div>`;
+      document.body.appendChild(ov); ov.querySelectorAll('[data-sl]').forEach(b => b.style.display = 'none');
+    }
+    const root = document.getElementById('tsl'), n = Math.min(g.tutorial_slide, root.querySelectorAll('.slide').length - 1);
+    if (root.dataset.cur !== String(n)) {
+      root.dataset.cur = n;
+      root.querySelectorAll('.slide').forEach((s, k) => s.classList.toggle('on', k === n));
+      root.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === n));
+    }
+  } else if (ov) ov.remove();
+  // 공지
+  if (g.notice && g.notice_at && localStorage.getItem('sg_seen_notice') !== g.notice_at) {
+    localStorage.setItem('sg_seen_notice', g.notice_at);
+    const old = document.getElementById('noticeov'); if (old) old.remove();
+    const m = document.createElement('div'); m.className = 'modal noticeov'; m.id = 'noticeov';
+    m.innerHTML = `<div class="card notice-card"><div class="ntop">📢 선생님 공지</div><div class="nmsg">${esc(g.notice)}</div><button class="btn gold big" style="width:100%">확인했어요</button></div>`;
+    m.querySelector('button').onclick = () => m.remove();
+    document.body.appendChild(m); Sfx.play('ding'); Sfx.buzz([150, 80, 150]);
+  }
+}
+
+// =====================================================
 //                   명예의 전당
 // =====================================================
 async function rankBoot(scn) {
@@ -1306,7 +1545,7 @@ async function rankBoot(scn) {
   app.innerHTML = topBar('<span class="pill">🌏 명예의 전당</span>') + `<div class="wrap"><div class="muted">불러오는 중…</div></div>`;
   const games = await q(sb.from('sg_games').select('id,code,class_name,phase,round,created_at,ended_at').eq('scenario', scn).order('created_at', { ascending: false }));
   const ids = games.map(g => g.id);
-  const players = ids.length ? await q(sb.from('sg_players').select('id,nickname,number,value,game_id').in('game_id', ids)) : [];
+  const players = ids.length ? await q(sb.from('sg_players').select('id,ban,nickname,number,value,game_id').in('game_id', ids)) : [];
   const gm = Object.fromEntries(games.map(g => [g.id, g]));
   const finals = games.filter(g => g.phase === 'final');
   const finP = players.filter(p => gm[p.game_id].phase === 'final').sort((a, b) => b.value - a.value);
@@ -1317,7 +1556,7 @@ async function rankBoot(scn) {
   const date = s => new Date(s).toLocaleDateString('ko-KR', { month:'numeric', day:'numeric' });
   const view = tab => {
     document.getElementById('rbody').innerHTML = tab === 'hall'
-      ? `<div class="card">${finP.length ? `<table class="rank"><tr><th></th><th>이름</th><th>반</th><th style="text-align:right">최종 자산</th><th style="text-align:right">수익률</th></tr>${finP.slice(0, 20).map((p, i) => `<tr><td class="medal">${medal(i)}</td><td style="font-weight:800">${esc(p.nickname)}</td><td>${esc(gm[p.game_id].class_name)}</td><td class="n">${man(p.value)}</td><td class="n ${cls(p.value - START_MONEY)}">${pctTxt((p.value / START_MONEY - 1) * 100)}</td></tr>`).join('')}</table>` : '<div class="muted">아직 끝난 게임이 없어요.</div>'}</div>`
+      ? `<div class="card">${finP.length ? `<table class="rank"><tr><th></th><th>이름</th><th>반</th><th style="text-align:right">최종 자산</th><th style="text-align:right">수익률</th></tr>${finP.slice(0, 20).map((p, i) => `<tr><td class="medal">${medal(i)}</td><td style="font-weight:800">${esc(pname(p))}</td><td>${esc(gm[p.game_id].class_name)}</td><td class="n">${man(p.value)}</td><td class="n ${cls(p.value - START_MONEY)}">${pctTxt((p.value / START_MONEY - 1) * 100)}</td></tr>`).join('')}</table>` : '<div class="muted">아직 끝난 게임이 없어요.</div>'}</div>`
       : `<div class="card"><table class="rank"><tr><th></th><th>반</th><th>날짜</th><th style="text-align:right">인원</th><th style="text-align:right">평균 자산</th><th>반 1등</th></tr>${classes.map((c, i) => `<tr style="${c.g.phase === 'final' ? '' : 'opacity:.55'}"><td class="medal">${c.g.phase === 'final' ? medal(i) : '⏳'}</td><td style="font-weight:800">${esc(c.g.class_name)}</td><td>${date(c.g.created_at)}${c.g.phase === 'final' ? '' : ` · 진행 중(${c.g.round}/5)`}</td><td class="n">${c.n}</td><td class="n ${cls(c.avg - START_MONEY)}">${man(c.avg)}</td><td>${c.top ? esc(c.top.nickname) : ''}</td></tr>`).join('')}</table></div>`;
     document.querySelectorAll('#rtabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   };
