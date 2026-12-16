@@ -254,7 +254,7 @@ body.mobile.minvest{overflow:hidden}
 .nh.brk{background:#fff1f3;margin:0 -10px;padding:8px 10px}.nh.brk .ntag{background:var(--up);color:#fff}
 .nh.rum .ntag{background:#ffe9b0;color:#7a5800}
 .mold summary{font-size:12.5px;font-weight:800;color:var(--sub);padding:8px 0;cursor:pointer}
-.crow{display:grid;grid-template-columns:1fr 34px 58px 34px 44px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f1f5}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 42px 30px 50px 30px 42px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f1f5}
 .crow.on{background:#f3f5ff;margin:0 -10px;padding:6px 10px}
 .cinfo{display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer}
 .cem{font-size:20px}
@@ -404,6 +404,25 @@ table.rank tr.me{background:var(--gold-t)}
 .tutlabel{background:var(--gold-t);border:1px solid var(--gold);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;text-align:center;margin-bottom:10px;color:var(--navy)}
 .tutov{z-index:70}.tutov .card{max-height:88vh;overflow:auto}
 .noticeov{z-index:80}
+.brkov{z-index:82}
+.brk-card{max-width:460px!important;width:100%;border:3px solid var(--up);animation:popin .35s ease-out}
+@keyframes popin{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+.brk-card .btop{font-family:var(--disp);font-size:26px;color:#fff;background:var(--up);margin:-24px -24px 14px;padding:10px 16px;border-radius:12px 12px 0 0;text-align:center;letter-spacing:1px}
+.brk-card .btt{font-size:19px;font-weight:800;line-height:1.4;margin-bottom:6px}
+.brk-card .bbd{font-size:15px;line-height:1.6;margin-bottom:10px;max-height:40vh;overflow:auto}
+.mtabs button.dot{position:relative}
+.mtabs button.dot::after{content:'';position:absolute;top:4px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--up);box-shadow:0 0 0 2px #fff;animation:hurryflash 1s infinite}
+.quiz.todo{border:2.5px solid var(--up)}
+.qtodo{background:#FFECEC;color:var(--up);font-weight:800;border-radius:8px;padding:7px 10px;margin-bottom:10px;font-size:14px}
+#hurrybar .qlink{display:inline-block;margin-left:6px;background:var(--gold);color:var(--navy);border-radius:999px;padding:2px 10px;cursor:pointer}
+.rankbtn{margin-top:12px;width:100%}
+.allrank{max-width:520px!important;width:100%;max-height:86vh;display:flex;flex-direction:column}
+.arhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px}
+.arf{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.arf button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-weight:700;font-size:13px}
+.arf button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.arlist{overflow:auto;flex:1;min-height:0}
+.arlist .rank td{padding:7px 6px}
 .notice-card{max-width:440px!important;text-align:center;border:3px solid var(--gold)}
 .notice-card .ntop{font-family:var(--disp);font-size:24px;color:var(--seal);margin-bottom:10px}
 .notice-card .nmsg{font-size:20px;font-weight:700;line-height:1.5;margin-bottom:18px;white-space:pre-wrap}
@@ -749,13 +768,14 @@ async function studentRefresh(force) {
     const prevPhase = S.lastPhase; S.lastPhase = S.game.phase + S.game.round + (S.game.awards_shown ? 'a' : '');
     [S.reveals, S.news, S.quiz, S.stand] = await Promise.all([loadReveals(S.game.id), rpc('sg_news', { p_code: S.game.code }),
       S.game.phase === 'invest' ? rpc('sg_quiz', { p_code: S.game.code }) : null, rpc('sg_standing', { p_token: S.token }).catch(() => null)]);
-    if (onlyBreaking) { toast('📢 속보가 발표됐어요! 뉴스를 확인하세요.'); Sfx.play('breaking'); Sfx.buzz([100, 60, 100, 60, 250]); }
+    if (onlyBreaking) { S.brkUnseen = true; Sfx.play('breaking'); Sfx.buzz([100, 60, 100, 60, 250]); }
     else if (prevPhase && prevPhase !== S.lastPhase) {
       if (S.game.phase === 'invest') { Sfx.play('start'); Sfx.buzz(120); }
       else if (S.game.phase === 'final' && S.game.awards_shown) Sfx.play('fanfare');
     }
-    S.warned = 0; document.body.classList.remove('hurry'); const hb = document.getElementById('hurrybar'); if (hb) hb.remove();
+    S.warned = 0; if (!onlyBreaking) S.quizNagged = 0; document.body.classList.remove('hurry'); const hb = document.getElementById('hurrybar'); if (hb) hb.remove();
     await studentRender();
+    if (onlyBreaking && S.game.phase === 'invest') breakingPop();
     studentWatch(); Sfx.music();
   }
   syncOverlays(S.game);
@@ -792,12 +812,14 @@ function studentTick() {
   const el = document.getElementById('stimer'); if (!S.game.deadline) return;
   const left = Math.max(0, Math.round((new Date(S.game.deadline) - Date.now()) / 1000));
   if (el) el.textContent = left > 0 ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '⏱ 곧 마감!';
+  if (S.quiz && !S.quizAns && left > 30 && left <= 75 && !S.quizNagged) { S.quizNagged = 1; quizNag('⏰ 곧 마감이에요! <b>경제 퀴즈</b>를 아직 안 풀었어요.'); }
   const hurry = left > 0 && left <= 30;
   document.body.classList.toggle('hurry', hurry);
   let bar = document.getElementById('hurrybar');
   if (hurry) {
     if (!bar) { bar = document.createElement('div'); bar.id = 'hurrybar'; document.body.appendChild(bar); }
-    bar.innerHTML = S.sub ? `⏰ ${left}초 남았어요! 제출 완료 ✅ 고칠 게 있으면 지금!` : `⏰ ${left}초 남았어요! <b>아직 제출하지 않았어요</b> — 지금 제출하세요!`;
+    bar.innerHTML = (S.sub ? `⏰ ${left}초 남았어요! 제출 완료 ✅ 고칠 게 있으면 지금!` : `⏰ ${left}초 남았어요! <b>아직 제출하지 않았어요</b> — 지금 제출하세요!`)
+      + (S.quiz && !S.quizAns ? ` <span class="qlink" onclick="goQuiz()">📝 퀴즈도 아직이에요 ›</span>` : '');
     bar.classList.toggle('nosub', !S.sub);
     if (S.warned < 1) { S.warned = 1; Sfx.play('warn'); Sfx.buzz([250, 100, 250]); }
     if (left <= 10 && S.warned < 2) { S.warned = 2; Sfx.play('warn'); Sfx.buzz([400]); }
@@ -865,7 +887,7 @@ function studentInvest() {
     return `<div class="item ${S.card === k ? 'sel' : ''} ${isUsed ? 'used' : ''}" id="it-${k}"><div class="it">${ic} ${t} ${isUsed ? '· 사용함' : ''}</div><div class="id">${d}</div>${isUsed ? '' : extra}</div>`;
   };
   const extraHtml = `<div class="standwrap">${S.game.round > 1 ? standBox() : ''}</div>${S.quiz ? `<h2 id="sec-quiz">📝 올해의 경제 퀴즈 <span class="muted" style="font-size:14px;font-weight:600">· 맞히면 보너스 30만원!</span></h2>
-    <div class="card quiz"><div class="qq">${esc(S.quiz.question)}</div>
+    <div class="card quiz ${S.quizAns ? '' : 'todo'}">${S.quizAns ? '' : '<div class="qtodo">❗ 아직 퀴즈를 풀지 않았어요. 맞히면 30만원!</div>'}<div class="qq">${esc(S.quiz.question)}</div>
       ${S.quiz.options.map((o, i) => `<button class="qo ${S.quizAns === i + 1 ? 'sel' : ''}" data-q="${i + 1}">${i + 1}. ${esc(o)}</button>`).join('')}
       <div class="muted" style="font-size:13px" id="qmsg">${S.quizAns ? '✅ 답이 저장됐어요. 마감 전까지 바꿀 수 있어요.' : '보기를 누르면 바로 저장돼요.'}</div></div>` : ''}
     <h2 id="sec-card">🃏 찬스 카드 <span class="muted" style="font-size:14px;font-weight:600">· 게임 전체에서 각각 한 번만!</span></h2>
@@ -894,24 +916,26 @@ function studentInvest() {
       const last = effectOf(c.id, r - 1, S.reveals), price = priceAfter(c.id, r - 1, S.reveals);
       return `<div class="crow ${S.alloc[c.id] ? 'on' : ''}" id="co-${c.id}">
         <div class="cinfo" data-info="${c.id}"><span class="cem">${c.emoji}</span><div class="cnm"><b>${esc(c.name)}${c.ipo_round === r && r > 1 ? ' <span class="cnew">NEW</span>' : ''}</b><small class="${cls(last)}">${last === null ? Math.round(price).toLocaleString() + '원' : '작년 ' + pctTxt(last)}</small></div></div>
-        <button data-d="-10" data-c="${c.id}">−</button>
+        <button data-d="-100" data-c="${c.id}" class="p100">-100</button><button data-d="-10" data-c="${c.id}">−</button>
         <input type="number" inputmode="numeric" min="0" data-in="${c.id}" value="${S.alloc[c.id] || 0}">
         <button data-d="10" data-c="${c.id}">+</button><button data-d="100" data-c="${c.id}" class="p100">+100</button></div>`;
     }).join('');
     app.innerHTML = studentHeader() + `<div class="mwrap" id="mwrap">
-      <div class="mtabs">${[['both','📰+🏢 같이'],['news','📰 뉴스'],['co','🏢 기업'],['extra','🃏 퀴즈·순위']].map(([k, t]) => `<button data-mv="${k}" class="${view === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="mtabs">${[['both','📰+🏢 같이'],['news','📰 뉴스'],['co','🏢 기업'],['extra','🃏 퀴즈·순위']].map(([k, t]) => {
+        const dot = (k === 'news' && S.brkUnseen) || (k === 'extra' && S.quiz && !S.quizAns);
+        return `<button data-mv="${k}" class="${view === k ? 'on' : ''}${dot ? ' dot' : ''}">${t}${k === 'extra' && S.quiz && !S.quizAns ? ' ❗' : ''}</button>`; }).join('')}</div>
       <div class="mview v-${view}">
         <section class="mpane mnews"><div class="mph">📰 ${year(r)}년 뉴스 <span id="stimer" class="mtimer"></span><span class="muted" style="font-weight:600;font-size:11px;margin-left:auto">눌러서 자세히</span></div>
           ${thisNews.map((n, i) => headline(n, i)).join('')}
           ${oldNews.length ? `<details class="mold"><summary>지난 뉴스 (${oldNews.length})</summary>${oldNews.map((n, i) => headline(n, i, true)).join('')}</details>` : ''}</section>
-        <section class="mpane mco"><div class="mph">🏢 기업 <span class="muted" style="font-weight:600;font-size:11px;margin-left:auto">−/+ 10만원씩 · 이름 누르면 설명</span></div>${rows}</section>
+        <section class="mpane mco"><div class="mph">🏢 기업 <span class="muted" style="font-weight:600;font-size:11px;margin-left:auto">−/+ 10만원 · ±100 · 이름 누르면 설명</span></div>${rows}</section>
         <section class="mpane mextra">${extraHtml}</section>
       </div></div>` + barHtml;
     const fit = () => { const w = document.getElementById('mwrap'); if (!w) return;
       const top = document.querySelector('.top').offsetHeight, bar = document.querySelector('.bar').offsetHeight;
       w.style.height = (window.innerHeight - top - bar) + 'px'; };
     fit(); window.onresize = fit;
-    document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { S.mview = b.dataset.mv; const keep = { ...S.alloc }; studentInvest(); S.alloc = keep; });
+    document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { S.mview = b.dataset.mv; if (S.mview === 'news' || S.mview === 'both') S.brkUnseen = false; const keep = { ...S.alloc }; studentInvest(); S.alloc = keep; });
     document.querySelectorAll('[data-nh]').forEach(n => n.onclick = () => n.classList.toggle('open'));
     document.querySelectorAll('[data-info]').forEach(n => n.onclick = () => { const c = co(n.dataset.info);
       toast(`${c.emoji} ${c.name} · ${c.sector} · 현재 ${Math.round(priceAfter(c.id, r - 1, S.reveals)).toLocaleString()}원 — ${c.descr}`); });
@@ -969,6 +993,9 @@ ${extraHtml}
       await rpc('sg_answer_quiz', { p_token: S.token, p_answer: +b.dataset.q }); S.quizAns = +b.dataset.q;
       document.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('sel', x === b));
       document.getElementById('qmsg').textContent = '✅ 답이 저장됐어요. 마감 전까지 바꿀 수 있어요.';
+      const qc = b.closest('.quiz'); if (qc) { qc.classList.remove('todo'); const t = qc.querySelector('.qtodo'); if (t) t.remove(); }
+      const xb = document.querySelector('[data-mv="extra"]'); if (xb) { xb.classList.remove('dot'); xb.textContent = '🃏 퀴즈·순위'; }
+      const qn = document.getElementById('quiznag'); if (qn) qn.remove();
     } catch (e) { toast(e.message, true); }
   });
   const fg = document.getElementById('factgo');
@@ -996,7 +1023,8 @@ ${extraHtml}
       await rpc('sg_submit', { p_token: S.token, p_alloc: alloc, p_card: S.card, p_card_target: S.cardTarget });
       S.sub = { alloc, card: S.card, card_target: S.cardTarget };
       document.getElementById('b-sub').textContent = '✅ 제출됨 · 수정하기';
-      toast('제출 완료! 마감 전까지는 언제든 고칠 수 있어요.');
+      if (S.quiz && !S.quizAns) quizNag('투자는 제출됐어요! 그런데 <b>경제 퀴즈</b>를 아직 안 풀었어요.');
+      else toast('제출 완료! 마감 전까지는 언제든 고칠 수 있어요.');
     } catch (e) { toast(e.message, true); }
   };
 }
@@ -1030,7 +1058,8 @@ async function studentReveal() {
       <div class="card"><div class="muted" style="font-weight:700">내 자산</div>
         <div class="asset">${man(S.me.value)}<span class="stamp">${year(g.round)} 결산</span></div>
         <div class="${cls(ch)}" style="font-weight:800;font-size:18px">${res ? `${man(res.value_before)} → ${pctTxt(ch)}` : ''}</div>
-        <div style="margin-top:10px;font-weight:800">${S.stand && S.stand.ban ? `🏅 전체 ${S.stand.rank}등 / ${S.stand.total}명 · ${S.stand.ban}반 안 ${S.stand.ban_rank}등` : `🏅 우리 반 ${rank + 1}등 / ${ps.length}명`}</div></div>
+        <div style="margin-top:10px;font-weight:800">${S.stand && S.stand.ban ? `🏅 전체 ${S.stand.rank}등 / ${S.stand.total}명 · ${S.stand.ban}반 안 ${S.stand.ban_rank}등` : `🏅 우리 반 ${rank + 1}등 / ${ps.length}명`}</div>
+        <button class="btn gold rankbtn" onclick="showAllRank()">🏆 전체 개인 순위 보기</button></div>
       <div class="card">${res ? myLine(res, S.reveals) : '<div class="muted">이번 해에는 참여 기록이 없어요.</div>'}
         ${res && !Object.keys(res.alloc).length ? '<div class="muted" style="margin-top:8px">투자를 제출하지 않아 모두 예금에 들어갔어요.</div>' : ''}</div>
     </div>
@@ -1067,7 +1096,8 @@ async function studentFinal() {
       ${vals.map((v, i) => `<circle cx="${40 + i * 120}" cy="${190 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 150}" r="6" fill="var(--gold)"/><text x="${40 + i * 120}" y="214" text-anchor="middle" font-size="13" fill="#646b80">${i === 0 ? '시작' : year(i)}</text><text x="${40 + i * 120}" y="${178 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 150}" text-anchor="middle" font-size="12" font-weight="700">${man(v)}</text>`).join('')}</svg></div>
     ${S.stand && S.stand.ban ? `<h2>🏫 반 대항전 최종 결과</h2>${banBars(banStats(ps), S.me.ban, '🏫 반 평균 금액 순위')}` : ''}
     <h2>🏅 ${g.contest ? '대회 특별상' : '우리 반 어워드'}</h2><div class="badges">${badges.map(b => `<div class="badge"><div class="bi">${b.i}</div><div class="bn">${b.n}</div><div class="bw">${esc(b.who)}</div><div class="bd">${b.d}</div></div>`).join('')}</div>
-    <h2>🏆 최종 순위</h2><div class="card"><table class="rank">${sorted.slice(0, 10).map((p, i) => `<tr class="${p.id === S.me.id ? 'me' : ''}"><td class="medal">${medal(i)}</td><td>${esc(pname(p))}</td><td class="n">${man(p.value)}</td></tr>`).join('')}</table></div>
+    <h2>🏆 최종 순위</h2><div class="card"><table class="rank">${sorted.slice(0, 10).map((p, i) => `<tr class="${p.id === S.me.id ? 'me' : ''}"><td class="medal">${medal(i)}</td><td>${esc(pname(p))}</td><td class="n">${man(p.value)}</td></tr>`).join('')}</table>
+      <button class="btn gold rankbtn" onclick="showAllRank()">🏆 전체 개인 순위 보기 (${sorted.length}명)</button></div>
     ${g.scenario === 'S1' ? `<div class="card" style="margin-top:20px;text-align:center;background:var(--navy);color:#fff"><div style="font-size:40px">🗽</div><h2 style="margin:6px 0">2탄 "월스트리트 5년"이 기다리고 있어요!</h2><div style="opacity:.85">선생님이 2탄을 시작하면 새 게임 코드로 입장하세요.</div>
       <button class="btn gold" style="margin-top:12px" onclick="localStorage.removeItem('sg_token');location.href=location.pathname">새 코드로 입장하기</button></div>` : ''}
     <p style="text-align:center;margin-top:20px"><a class="btn ghost" href="?rank">🌏 다른 반과 비교하기 (명예의 전당)</a></p></div>`;
@@ -1476,7 +1506,13 @@ const Music = {
 const Sfx = {
   mode: localStorage.getItem('sg_snd') || 'fx',          // fx | all | off
   g: null,
-  unlock() { Music.init(); if (Music.ctx && !this.g) { this.g = Music.ctx.createGain(); this.g.gain.value = 0.5; this.g.connect(Music.ctx.destination); } },
+  unlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    Music.init(); if (Music.ctx && !this.g) { this.g = Music.ctx.createGain(); this.g.gain.value = 0.6; this.g.connect(Music.ctx.destination); }
+    if (Music.ctx && Music.ctx.state !== 'running') Music.ctx.resume().catch(() => {});
+    // 아이폰 무음 스위치가 켜져 있어도 소리가 나도록 무음 오디오를 함께 재생
+    if (!this.keep && this.mode !== 'off') { try { const a = this.keep = new Audio(SILENT_WAV); a.loop = true; a.volume = 0.01; a.setAttribute('playsinline', ''); a.play().catch(() => { this.keep = null; }); } catch (e) {} }
+  },
   label() { return { fx: '🔔', all: '🎵', off: '🔕' }[this.mode]; },
   title() { return { fx: '효과음 켜짐', all: '음악+효과음 켜짐', off: '소리 꺼짐' }[this.mode]; },
   cycle() {
@@ -1490,7 +1526,8 @@ const Sfx = {
   },
   btn() { return `<button class="mbtn sndbtn" title="${this.title()}" onclick="Sfx.cycle()">${this.label()}</button>`; },
   tone(seq, type = 'sine', vol = 0.25) {
-    if (this.mode === 'off') return; this.unlock(); const c = Music.ctx; if (!c || !this.g || c.state !== 'running') return;
+    if (this.mode === 'off') return; this.unlock(); const c = Music.ctx; if (!c || !this.g) return;
+    if (c.state !== 'running') { c.resume().then(() => { if (c.state === 'running') this.tone(seq, type, vol); }).catch(() => {}); return; }
     let t = c.currentTime + 0.03;
     seq.forEach(([m, d]) => { if (m) { const o = c.createOscillator(), gg = c.createGain(); o.type = type; o.frequency.value = Music.hz(m);
       gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(vol, t + 0.01); gg.gain.exponentialRampToValueAtTime(0.0001, t + d * 1.6);
@@ -1504,7 +1541,56 @@ const Sfx = {
   },
   buzz(p) { try { if (this.mode !== 'off' && navigator.vibrate) navigator.vibrate(p); } catch (e) {} },
 };
-document.addEventListener('pointerdown', () => { if (!document.body.classList.contains('teacher')) Sfx.unlock(); }, { passive: true });
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!document.body.classList.contains('teacher')) Sfx.unlock(); }, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.body.classList.contains('teacher') && Music.ctx && Music.ctx.state !== 'running') Music.ctx.resume().catch(() => {}); });
+
+// 학생용 팝업 (속보 · 퀴즈 독려 · 전체 순위)
+function popup(id, html, cls) {
+  const old = document.getElementById(id); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'modal ' + (cls || ''); m.id = id; m.innerHTML = html;
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.remove(); });
+  document.body.appendChild(m); return m;
+}
+function breakingPop() {
+  const brk = curNews(S.news, S.game.round, S.game.id).filter(n => n.tag === '속보'); if (!brk.length) return;
+  const m = popup('brkpop', `<div class="card brk-card"><div class="btop">📢 속보</div>
+    ${brk.map(n => `<div class="btt">${esc(n.title)}</div><div class="bbd">${esc(n.body)}</div>`).join('')}
+    <div class="muted" style="font-size:13px;margin:4px 0 14px">투자를 바꾸고 싶다면 마감 전에 다시 제출하세요.</div>
+    <button class="btn gold big" style="width:100%" data-close>확인했어요</button></div>`, 'brkov');
+  m.querySelector('[data-close]').addEventListener('click', () => { S.brkUnseen = false; const nb = document.querySelector('[data-mv="news"]'); if (nb) nb.classList.remove('dot'); });
+}
+function goQuiz() {
+  const p = document.getElementById('quiznag'); if (p) p.remove();
+  if (Mobile.on && S.game.phase === 'invest' && S.mview !== 'extra') { S.mview = 'extra'; const keep = { ...S.alloc }; studentInvest(); S.alloc = keep; }
+  setTimeout(() => { const el = document.getElementById('sec-quiz'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+}
+function quizNag(msg) {
+  if (!S.quiz || S.quizAns || S.game.phase !== 'invest') return;
+  popup('quiznag', `<div class="card notice-card"><div class="ntop">📝 경제 퀴즈</div><div class="nmsg" style="font-size:18px">${msg}<br>맞히면 <b>보너스 30만원</b>!</div>
+    <button class="btn gold big" style="width:100%" onclick="goQuiz()">퀴즈 풀러 가기</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" data-close>나중에 할게요</button></div>`, 'noticeov');
+  Sfx.play('ding'); Sfx.buzz([120, 60, 120]);
+}
+async function showAllRank() {
+  const m = popup('allrank', `<div class="card allrank"><div class="arhd"><b>🏆 전체 개인 순위</b><button class="btn sm ghost" data-close>닫기</button></div><div class="muted">불러오는 중…</div></div>`);
+  try {
+    const ps = (await loadPlayers(S.game.id)).slice().sort((a, b) => b.value - a.value);
+    const bans = [...new Set(ps.map(p => p.ban).filter(Boolean))].sort((a, b) => a - b);
+    let f = 0;
+    const draw = () => {
+      let r = 0, prev = null, k = 0;
+      const rows = ps.map(p => { k++; if (p.value !== prev) { r = k; prev = p.value; } return { p, r }; }).filter(x => !f || x.p.ban === f);
+      m.querySelector('.allrank').innerHTML = `<div class="arhd"><b>🏆 전체 개인 순위 <span class="muted" style="font-size:13px">${ps.length}명</span></b><button class="btn sm ghost" data-close>닫기</button></div>
+        ${bans.length > 1 ? `<div class="arf"><button data-f="0" class="${f ? '' : 'on'}">전체</button>${bans.map(b => `<button data-f="${b}" class="${f === b ? 'on' : ''}">${b}반</button>`).join('')}</div>` : ''}
+        <div class="arlist"><table class="rank">${rows.map(({ p, r }) => `<tr class="${p.id === S.me.id ? 'me' : ''}" ${p.id === S.me.id ? 'id="armine"' : ''}><td class="medal">${r <= 3 ? medal(r - 1) : r}</td><td>${esc(pname(p))}</td><td class="n">${man(p.value)}</td><td class="n ${cls(p.value - START_MONEY)}" style="font-size:12px">${pctTxt((p.value / START_MONEY - 1) * 100)}</td></tr>`).join('')}</table></div>
+        <button class="btn gold" style="width:100%;margin-top:10px" id="armebtn">📍 내 순위로 이동</button>`;
+      m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { f = +b.dataset.f; draw(); });
+      m.querySelector('#armebtn').onclick = () => { const me = document.getElementById('armine'); if (me) me.scrollIntoView({ block: 'center', behavior: 'smooth' }); else toast('이 목록에는 내가 없어요.'); };
+    };
+    draw(); setTimeout(() => { const me = document.getElementById('armine'); if (me) me.scrollIntoView({ block: 'center' }); }, 60);
+  } catch (e) { m.remove(); toast('순위를 불러오지 못했어요. 다시 눌러 주세요.', true); }
+}
 
 // =====================================================
 //     소개 동기화 · 공지 (학생 쪽)
