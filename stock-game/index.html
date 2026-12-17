@@ -741,6 +741,20 @@ function studentJoin(rejoin) {
     const n = parseInt(document.getElementById('jnum').value, 10);
     try {
       if (contest && !ban) return toast('반을 골라 주세요.', true);
+      if (!rejoin) {
+        const nm = document.getElementById('jnick').value.trim();
+        if (!n || !nm) return toast(contest ? '번호와 이름을 입력해 주세요.' : '번호와 닉네임을 입력해 주세요.', true);
+        const ok = await new Promise(res => {
+          const m = popup('joinok', `<div class="card notice-card"><div class="ntop">✋ 한 번 더 확인!</div>
+            <div class="nmsg" style="font-size:26px;font-weight:800;margin:6px 0 4px">${contest ? ban + '반 ' : ''}${n}번 ${esc(nm)}</div>
+            <div class="muted" style="margin-bottom:14px">내 ${contest ? '반·번호·이름' : '번호'}가 맞나요? 다른 친구 번호로 들어가면 그 친구가 못 들어와요.</div>
+            <button class="btn gold big" style="width:100%" id="jok">네, 맞아요</button>
+            <button class="btn ghost" style="width:100%;margin-top:8px" data-close>고칠게요</button></div>`, 'noticeov');
+          m.querySelector('#jok').onclick = () => { m.remove(); res(true); };
+          m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) res(false); });
+        });
+        if (!ok) { jb.disabled = false; return; }
+      }
       const r = rejoin ? await rpc('sg_rejoin', { p_code:c, p_number:n, p_short:document.getElementById('jshort').value })
               : contest ? await rpc('sg_join2', { p_code:c, p_ban:ban, p_number:n, p_name:document.getElementById('jnick').value })
                         : await rpc('sg_join', { p_code:c, p_number:n, p_nickname:document.getElementById('jnick').value });
@@ -1401,12 +1415,36 @@ function teacherNotice() {
 function teacherManage() {
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="card"><div style="display:flex;align-items:center"><h1 style="flex:1">👥 학생 관리</h1><button class="btn sm ghost" id="mx">닫기</button></div>
-    <p class="muted">${T.game.contest ? '대회에서는 학생이 <b>같은 반·번호·이름</b>으로 다시 들어오면 기록이 이어져요. 반·번호를 잘못 넣은 학생은 삭제한 뒤 다시 입장하게 하세요.' : '학생이 기기를 바꿨거나 창을 닫아 다시 못 들어오면 <b>재입장 코드</b>를 알려 주세요. 기록은 그대로 유지돼요. 번호를 잘못 입력한 학생은 삭제 후 다시 입장시키면 돼요.'}</p>
-    <table class="rank">${T.players.map(p => `<tr><td>${p.ban ? p.ban + '반 ' : ''}${p.number}번</td><td style="font-weight:700">${esc(p.nickname)}</td><td class="n">${man(p.value)}</td>
-      <td style="text-align:right;white-space:nowrap">${T.game.contest ? '' : `<button class="btn sm ghost" data-re="${p.number}">재입장 코드</button> `}<button class="btn sm ghost" data-del="${p.number}" data-ban="${p.ban}" style="color:var(--up)">삭제</button></td></tr>`).join('') || '<tr><td class="muted">아직 학생이 없어요</td></tr>'}</table></div>`;
+    <p class="muted">${T.game.contest ? '대회에서는 학생이 <b>같은 반·번호·이름</b>으로 다시 들어오면 기록이 이어져요. 남의 반·번호로 들어온 학생은 <b>고치기</b>로 제자리에 옮기면 투자 기록이 그대로 유지돼요.' : '학생이 기기를 바꿨거나 창을 닫아 다시 못 들어오면 <b>재입장 코드</b>를 알려 주세요. 기록은 그대로 유지돼요. 번호를 잘못 입력한 학생은 <b>고치기</b>로 번호만 바꾸면 기록이 그대로 유지돼요.'}</p>
+    <input id="msearch" placeholder="🔍 반·번호·이름으로 찾기 (예: 3반, 15번, 홍길동)" style="width:100%;margin:6px 0 10px">
+    <table class="rank" id="mtable">${T.players.map(p => `<tr data-s="${p.ban ? p.ban + '반 ' : ''}${p.number}번 ${esc(p.nickname)}"><td>${p.ban ? p.ban + '반 ' : ''}${p.number}번</td><td style="font-weight:700">${esc(p.nickname)}</td><td class="n">${man(p.value)}</td>
+      <td style="text-align:right;white-space:nowrap">${T.game.contest ? '' : `<button class="btn sm ghost" data-re="${p.number}">재입장 코드</button> `}<button class="btn sm ghost" data-fix="${p.id}">고치기</button> <button class="btn sm ghost" data-del="${p.number}" data-ban="${p.ban}" style="color:var(--up)">삭제</button></td></tr>`).join('') || '<tr><td class="muted">아직 학생이 없어요</td></tr>'}</table></div>`;
   document.body.appendChild(m);
   m.querySelector('#mx').onclick = () => m.remove();
   m.onclick = e => { if (e.target === m) m.remove(); };
+  m.querySelector('#msearch').oninput = e => {
+    const qy = e.target.value.replace(/\s/g, '');
+    m.querySelectorAll('#mtable tr[data-s]').forEach(tr => { tr.style.display = !qy || tr.dataset.s.replace(/\s/g, '').includes(qy) ? '' : 'none'; });
+  };
+  m.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => {
+    const p = T.players.find(x => x.id === b.dataset.fix); if (!p) return;
+    const f = document.createElement('div'); f.className = 'modal'; f.style.zIndex = 90;
+    f.innerHTML = `<div class="card" style="max-width:380px"><h2 style="margin-top:0">✏️ 반·번호·이름 고치기</h2>
+      <p class="muted">지금: ${p.ban ? p.ban + '반 ' : ''}${p.number}번 ${esc(p.nickname)} · 투자 기록은 그대로 유지돼요.</p>
+      ${T.game.contest ? `<label>반</label><input id="fban" type="number" min="1" max="8" value="${p.ban}" style="width:100%">` : ''}
+      <label>번호</label><input id="fnum" type="number" min="1" max="99" value="${p.number}" style="width:100%">
+      <label>이름</label><input id="fname" value="${esc(p.nickname)}" maxlength="12" style="width:100%">
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn ghost" style="flex:1" id="fno">취소</button><button class="btn gold" style="flex:1" id="fyes">저장</button></div></div>`;
+    document.body.appendChild(f);
+    f.querySelector('#fno').onclick = () => f.remove();
+    f.querySelector('#fyes').onclick = async () => {
+      try {
+        await rpc('sg_teacher_move_player', { p_code: T.code, p_pin: T.pin, p_player: p.id,
+          p_ban: T.game.contest ? +f.querySelector('#fban').value : null, p_number: +f.querySelector('#fnum').value, p_name: f.querySelector('#fname').value });
+        f.remove(); m.remove(); toast('고쳤어요. 이 학생은 바뀐 반·번호·이름으로 다시 들어올 수 있어요.'); await teacherRefresh(); teacherManage();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
   m.querySelectorAll('[data-re]').forEach(b => b.onclick = async () => {
     try { const r = await rpc('sg_teacher_reissue', { p_code: T.code, p_pin: T.pin, p_number: +b.dataset.re }); b.outerHTML = `<b style="font-size:18px;letter-spacing:2px">${r.rejoin}</b>`; }
     catch (e) { toast(e.message, true); }
