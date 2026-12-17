@@ -415,6 +415,10 @@ table.rank tr.me{background:var(--gold-t)}
 .tutov{z-index:70}.tutov .card{max-height:88vh;overflow:auto}
 .noticeov{z-index:80}
 .brkov{z-index:82}
+.start-card{max-width:420px!important;width:100%;text-align:center;border:3px solid var(--gold);animation:popin .35s ease-out}
+.start-card .st1{font-family:var(--disp);font-size:40px;color:var(--navy);margin:4px 0}
+.start-card .st2{font-size:17px;font-weight:700}
+.waittip{background:var(--gold-t);border:1.5px solid var(--gold);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px;line-height:1.55}
 .brk-card{max-width:460px!important;width:100%;border:3px solid var(--up);animation:popin .35s ease-out}
 @keyframes popin{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
 .brk-card .btop{font-family:var(--disp);font-size:26px;color:#fff;background:var(--up);margin:-24px -24px 14px;padding:10px 16px;border-radius:12px 12px 0 0;text-align:center;letter-spacing:1px}
@@ -795,7 +799,8 @@ async function studentRefresh(force) {
       S.game.phase === 'invest' ? rpc('sg_quiz', { p_code: S.game.code }) : null, rpc('sg_standing', { p_token: S.token }).catch(() => null)]);
     if (onlyBreaking) { S.brkUnseen = true; Sfx.play('breaking'); Sfx.buzz([100, 60, 100, 60, 250]); }
     else if (prevPhase && prevPhase !== S.lastPhase) {
-      if (S.game.phase === 'invest') { Sfx.play('start'); Sfx.buzz(120); }
+      if (S.game.phase === 'invest' && prevPhase.startsWith('lobby')) startAlert();
+      else if (S.game.phase === 'invest') { Sfx.play('start'); Sfx.buzz(120); }
       else if (S.game.phase === 'final' && S.game.awards_shown) Sfx.play('fanfare');
     }
     S.warned = 0; if (!onlyBreaking) S.quizNagged = 0; document.body.classList.remove('hurry'); const hb = document.getElementById('hurrybar'); if (hb) hb.remove();
@@ -824,7 +829,7 @@ async function studentPoll(fromRealtime) {
   } catch (e) {}
 }
 function studentWatch() {
-  clearTimers();
+  clearTimers(); keepAwake();
   every(3000, () => studentPoll(false));
   if (S.game.phase === 'invest') every(1000, studentTick);
   if (S.game.phase === 'lobby') every(10000, async () => { try { S.stand = await rpc('sg_standing', { p_token: S.token }); const el = document.getElementById('lobbybans'); if (el) el.innerHTML = lobbyBans(); } catch (e) {} });
@@ -874,6 +879,7 @@ async function studentRender() {
     app.innerHTML = studentHeader() + `<div class="wrap center"><div class="card" style="text-align:center;max-width:760px;width:100%">
       <div style="font-size:56px">⏳</div><h1>입장 완료!</h1>
       <p class="muted">선생님이 게임을 시작하면 ${year(1)}년 뉴스가 나와요.<br>지금 <b>${ps.length}명</b>이 들어와 있어요.</p>
+      <div class="waittip">📱 <b>이 화면을 켜 둔 채로 기다려 주세요.</b> 시작하면 소리·진동과 함께 큰 알림이 떠요.<br>다른 앱으로 넘어가 있으면 알림이 늦게 올 수 있어요. 돌아오면 바로 시작 화면으로 바뀌어요.</div>
       <div id="lobbybans">${lobbyBans()}</div>
       <div class="sndtip">${Sfx.btn()} <span>버튼을 눌러 <b>소리</b>를 켜고 끌 수 있어요 (🔔 효과음 → 🎵 음악까지 → 🔕 끔)</span></div>
       <div class="card" style="background:#f6f7fa;margin-top:16px">${slidesHtml('ssl')}</div></div></div>`;
@@ -1640,6 +1646,31 @@ function breakingPop() {
     <button class="btn gold big" style="width:100%" data-close>확인했어요</button></div>`, 'brkov');
   m.querySelector('[data-close]').addEventListener('click', () => { S.brkUnseen = false; const nb = document.querySelector('[data-mv="news"]'); if (nb) nb.classList.remove('dot'); });
 }
+// 대기 → 시작: 크게 알리기 (소리·진동·탭 제목 깜빡임)
+function startAlert() {
+  Sfx.play('start'); setTimeout(() => Sfx.play('fanfare'), 700);
+  Sfx.buzz([300, 120, 300, 120, 600]);
+  const m = popup('startpop', `<div class="card start-card"><div style="font-size:64px">🚀</div><div class="st1">대회 시작!</div>
+    <div class="st2">${year(1)}년 뉴스가 나왔어요. 읽고 투자해 보세요!</div>
+    <button class="btn gold big" style="width:100%;margin-top:14px" data-close>투자하러 가기</button></div>`, 'brkov');
+  setTimeout(() => { if (m.isConnected) m.remove(); }, 12000);
+  flashTitle('🔔 시작했어요! 투자하세요');
+}
+function flashTitle(msg) {
+  if (S.titleTimer) clearInterval(S.titleTimer);
+  const orig = S.origTitle || (S.origTitle = document.title); let on = false, n = 0;
+  S.titleTimer = setInterval(() => { on = !on; document.title = on ? msg : orig; if (++n > 40 && !document.hidden) { clearInterval(S.titleTimer); document.title = orig; } }, 900);
+}
+// 화면 꺼짐 방지 (지원하는 폰에서만)
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !document.hidden && !S.wake && document.body && !document.body.classList.contains('teacher')) { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); } } catch (e) { S.wake = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || document.body.classList.contains('teacher') || !S.token || !S.game) return;
+  keepAwake();
+  if (S.titleTimer) { clearInterval(S.titleTimer); S.titleTimer = null; if (S.origTitle) document.title = S.origTitle; }
+  studentPoll(true);   // 돌아오면 바로 최신 상태로
+});
 function goQuiz() {
   const p = document.getElementById('quiznag'); if (p) p.remove();
   if (Mobile.on && S.game.phase === 'invest' && S.mview !== 'extra') { S.mview = 'extra'; const keep = { ...S.alloc }; studentInvest(); S.alloc = keep; }
