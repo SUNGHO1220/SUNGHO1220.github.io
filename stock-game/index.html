@@ -735,6 +735,7 @@ function studentJoin(rejoin) {
   document.getElementById('jcode').oninput = checkCode; checkCode();
   document.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => { ban = +b.dataset.ban; document.querySelectorAll('[data-ban]').forEach(x => x.classList.toggle('on', x === b)); });
   document.getElementById('jgo').onclick = async () => {
+    const jb = document.getElementById('jgo'); if (jb.disabled) return; jb.disabled = true; setTimeout(() => { jb.disabled = false; }, 2500);
     Sfx.unlock();
     const c = document.getElementById('jcode').value.trim().toUpperCase();
     const n = parseInt(document.getElementById('jnum').value, 10);
