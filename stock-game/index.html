@@ -384,6 +384,16 @@ table.rank tr.me{background:var(--gold-t)}
 .bancell b{display:block;font-family:var(--disp);font-weight:400;font-size:22px;color:var(--navy)}
 .bancell span{font-weight:700;color:var(--sub)}
 .bancell.on{border-color:var(--ok);background:#EAF7F0}
+.lrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;width:100%}
+.lrcard{border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.lrcard.full{border-color:var(--ok);background:#F2FBF6}
+.lrhd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.lrhd b{font-family:var(--disp);font-weight:400;font-size:22px;color:var(--navy)}.lrhd span{font-weight:800}
+.lrcard .bprog{margin-bottom:8px}
+.lrtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px}
+.lrt{border:1px dashed #C9D3CF;border-radius:6px;padding:3px 2px;text-align:center;font-size:11.5px;color:#9AA6A2;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lrt b{display:block;font-size:13px}
+.lrt.on{border:1px solid var(--ok);background:#E3F5EB;color:var(--navy);font-weight:700}
 .bprog{height:6px;background:#E3EDE8;border-radius:3px;margin-top:6px;overflow:hidden}.bprog i{display:block;height:100%;background:var(--ok)}
 .bigcount{font-family:var(--disp);font-size:56px;color:var(--navy);width:100%;text-align:center;line-height:1.1}.bigcount small{font-size:20px;margin-left:6px}
 #tchips{flex-direction:column}
@@ -1264,11 +1274,31 @@ function banGrid(mode) {
     ? `<div class="bancell ${v.n ? 'on' : ''}"><b>${b}반</b><span>${v.n}명</span></div>`
     : `<div class="bancell ${v.n && v.s === v.n ? 'on' : ''}"><b>${b}반</b><span>${v.s} / ${v.n}</span><div class="bprog"><i style="width:${v.n ? v.s / v.n * 100 : 0}%"></i></div></div>`).join('')}</div>`;
 }
+// 대기 화면: 반별 입장 현황 (명렬이 있으면 안 들어온 학생까지)
+function lobbyRoster() {
+  const rm = T.rm && T.rm.total ? T.rm : null, by = {};
+  T.players.forEach(p => { if (!p.ban) return; (by[p.ban] = by[p.ban] || []).push({ n: p.number, name: p.nickname, on: 1 }); });
+  if (rm) rm.missing.forEach(x => (by[x.ban] = by[x.ban] || []).push({ n: x.number, name: x.name, on: 0 }));
+  const bans = Object.keys(by).map(Number).sort((a, b) => a - b);
+  const total = rm ? rm.total : T.players.length;
+  return `<div class="bigcount">${T.players.length}<small>${rm ? ` / ${total}명 입장` : '명 입장'}</small></div>
+    ${rm ? `<div class="muted" style="width:100%;text-align:center;margin:-4px 0 6px;font-weight:700">초록 = 들어옴 · 회색 = 아직 안 들어옴</div>` : ''}
+    <div class="lrgrid">${bans.map(b => { const L = by[b].sort((x, y) => x.n - y.n), on = L.filter(x => x.on).length;
+      return `<div class="lrcard ${rm && on === L.length ? 'full' : ''}"><div class="lrhd"><b>${b}반</b><span>${on}${rm ? ' / ' + L.length : ''}명</span></div>
+        ${rm ? `<div class="bprog"><i style="width:${L.length ? on / L.length * 100 : 0}%"></i></div>` : ''}
+        <div class="lrtiles">${L.map(x => `<span class="lrt ${x.on ? 'on' : ''}" title="${x.n}번 ${esc(x.name)}"><b>${x.n}</b>${esc(x.name)}</span>`).join('')}</div></div>`; }).join('') || '<span class="muted">아직 아무도 없어요</span>'}</div>`;
+}
 function teacherLive() {
   const c = document.getElementById('tcount'); if (c) c.textContent = `👥 ${T.players.length}명`;
   const chips = document.getElementById('tchips'); if (!chips) return;
   if (T.game.contest) {
-    if (T.game.phase === 'lobby') chips.innerHTML = `<div class="bigcount">${T.players.length}<small>명 입장</small></div>` + banGrid('lobby');
+    if (T.game.phase === 'lobby') {
+      chips.innerHTML = lobbyRoster();
+      if (!T.rmAt || Date.now() - T.rmAt > 4000) {
+        T.rmAt = Date.now();
+        rpc('sg_teacher_roster_missing', { p_code: T.code, p_pin: T.pin }).then(r => { T.rm = r; const c2 = document.getElementById('tchips'); if (c2 && T.game.phase === 'lobby') c2.innerHTML = lobbyRoster(); }).catch(() => {});
+      }
+    }
     if (T.game.phase === 'invest') {
       const n = T.players.filter(p => p.submitted_round === T.game.round).length;
       chips.innerHTML = banGrid('invest'); document.getElementById('tsubn').textContent = `${n} / ${T.players.length}명 제출`;
