@@ -728,7 +728,7 @@ function studentJoin(rejoin) {
       document.getElementById('jbanrow').style.display = contest ? '' : 'none';
       document.getElementById('jcontest-tip').style.display = contest ? '' : 'none';
       const lb = document.getElementById('jnicklabel'), nk = document.getElementById('jnick');
-      if (lb && nk) { lb.textContent = contest ? '이름' : '닉네임'; nk.placeholder = contest ? '내 이름 (다시 들어올 때도 똑같이)' : '친구들에게 보일 이름 (12자 이내)'; nk.maxLength = contest ? 10 : 12; }
+      if (lb && nk) { lb.textContent = contest ? '이름 (실명)' : '닉네임'; nk.placeholder = contest ? '내 실명 (띄어쓰기 없이)' : '친구들에게 보일 이름 (12자 이내)'; nk.maxLength = contest ? 10 : 12; }
       const sw = document.getElementById('jswap'); if (sw) sw.style.display = contest ? 'none' : '';
     } catch (e) {}
   };
@@ -1416,12 +1416,23 @@ function teacherManage() {
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="card"><div style="display:flex;align-items:center"><h1 style="flex:1">👥 학생 관리</h1><button class="btn sm ghost" id="mx">닫기</button></div>
     <p class="muted">${T.game.contest ? '대회에서는 학생이 <b>같은 반·번호·이름</b>으로 다시 들어오면 기록이 이어져요. 남의 반·번호로 들어온 학생은 <b>고치기</b>로 제자리에 옮기면 투자 기록이 그대로 유지돼요.' : '학생이 기기를 바꿨거나 창을 닫아 다시 못 들어오면 <b>재입장 코드</b>를 알려 주세요. 기록은 그대로 유지돼요. 번호를 잘못 입력한 학생은 <b>고치기</b>로 번호만 바꾸면 기록이 그대로 유지돼요.'}</p>
+    ${T.game.contest ? '<button class="btn sm gold" id="mmiss" style="margin-bottom:6px">📋 명렬 기준 아직 안 들어온 학생 보기</button><div id="mmisslist"></div>' : ''}
     <input id="msearch" placeholder="🔍 반·번호·이름으로 찾기 (예: 3반, 15번, 홍길동)" style="width:100%;margin:6px 0 10px">
     <table class="rank" id="mtable">${T.players.map(p => `<tr data-s="${p.ban ? p.ban + '반 ' : ''}${p.number}번 ${esc(p.nickname)}"><td>${p.ban ? p.ban + '반 ' : ''}${p.number}번</td><td style="font-weight:700">${esc(p.nickname)}</td><td class="n">${man(p.value)}</td>
       <td style="text-align:right;white-space:nowrap">${T.game.contest ? '' : `<button class="btn sm ghost" data-re="${p.number}">재입장 코드</button> `}<button class="btn sm ghost" data-fix="${p.id}">고치기</button> <button class="btn sm ghost" data-del="${p.number}" data-ban="${p.ban}" style="color:var(--up)">삭제</button></td></tr>`).join('') || '<tr><td class="muted">아직 학생이 없어요</td></tr>'}</table></div>`;
   document.body.appendChild(m);
   m.querySelector('#mx').onclick = () => m.remove();
   m.onclick = e => { if (e.target === m) m.remove(); };
+  const mb = m.querySelector('#mmiss');
+  if (mb) mb.onclick = async () => {
+    try {
+      const r = await rpc('sg_teacher_roster_missing', { p_code: T.code, p_pin: T.pin }); const box = m.querySelector('#mmisslist');
+      if (!r.total) { box.innerHTML = '<p class="muted">이 게임에는 명렬이 등록되어 있지 않아요.</p>'; return; }
+      const by = {}; r.missing.forEach(x => (by[x.ban] = by[x.ban] || []).push(x));
+      box.innerHTML = `<div class="card" style="background:var(--gold-t);margin:6px 0"><b>명렬 ${r.total}명 중 ${r.total - r.missing.length}명 입장 · 남은 ${r.missing.length}명</b>
+        ${Object.keys(by).map(k => `<div style="margin-top:6px"><b>${k}반</b> ${by[k].map(x => `${x.number}번 ${esc(x.name)}`).join(', ')}</div>`).join('') || '<div style="margin-top:6px">🎉 모두 들어왔어요!</div>'}</div>`;
+    } catch (e) { toast(e.message, true); }
+  };
   m.querySelector('#msearch').oninput = e => {
     const qy = e.target.value.replace(/\s/g, '');
     m.querySelectorAll('#mtable tr[data-s]').forEach(tr => { tr.style.display = !qy || tr.dataset.s.replace(/\s/g, '').includes(qy) ? '' : 'none'; });
