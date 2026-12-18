@@ -415,6 +415,8 @@ table.rank tr.me{background:var(--gold-t)}
 .tutov{z-index:70}.tutov .card{max-height:88vh;overflow:auto}
 .noticeov{z-index:80}
 .brkov{z-index:82}
+body.viewonly .wrap .btn, body.viewonly #tnotice, body.viewonly #tmanage, body.viewonly #tout, body.viewonly #tmin, body.viewonly .wrap select{display:none!important}
+body.viewonly .tutov .slnav{display:none!important}
 .start-card{max-width:420px!important;width:100%;text-align:center;border:3px solid var(--gold);animation:popin .35s ease-out}
 .start-card .st1{font-family:var(--disp);font-size:40px;color:var(--navy);margin:4px 0}
 .start-card .st2{font-size:17px;font-weight:700}
@@ -1209,7 +1211,7 @@ async function teacherLogin(code, pin) {
 }
 async function teacherRefresh(force) {
   const [g, ps] = await Promise.all([loadGame(T.game.id), loadPlayers(T.game.id)]);
-  T.game = g; T.players = ps; setScn(g.scenario);
+  T.game = g; T.players = ps; setScn(g.scenario); if (T.view) syncOverlays(g);
   const key = gkey(g);
   if (force || key !== T.key) {
     if (T.autoBroke && T.autoBroke !== g.round) T.autoBroke = 0;
@@ -1222,6 +1224,7 @@ async function teacherRefresh(force) {
 function teacherWatch() {
   clearTimers();
   every(3000, () => teacherRefresh().catch(() => {}));
+  if (T.view) every(3000, () => syncOverlays(T.game));
   if (T.game.phase === 'invest') every(500, teacherTimer);
   if (!T.chan) T.chan = sb.channel('t-' + T.game.id)
     .on('postgres_changes', { event:'*', schema:'public', table:'sg_players', filter:'game_id=eq.' + T.game.id }, () => {
@@ -1234,7 +1237,7 @@ function teacherTimer() {
   el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   el.classList.toggle('late', left === 0);
   const g = T.game, half = (T.minutes || 5) * 30;
-  if (left > 0 && left <= half && (g.breaking_round || 0) < g.round && !T.autoBroke) {
+  if (!T.view && left > 0 && left <= half && (g.breaking_round || 0) < g.round && !T.autoBroke) {
     T.autoBroke = g.round; const tb = document.getElementById('tbreak'); if (tb && !tb.disabled) tb.click();
   }
   if (left === 0 && !Music.ended) { Music.ended = true; Music.stop(2); setTimeout(() => Music.chime(), 600); }
@@ -1242,7 +1245,7 @@ function teacherTimer() {
 function joinUrl() { return location.origin + location.pathname + '?code=' + T.code; }
 function teacherHeader() {
   const g = T.game;
-  return topBar(`<span class="pill">${esc(g.class_name)}</span><span class="pill gold">코드 ${g.code}</span>
+  return topBar(`${T.view ? '<span class="pill" style="background:var(--seal);color:#fff">👀 보기 전용</span>' : ''}<span class="pill">${esc(g.class_name)}</span><span class="pill gold">코드 ${g.code}</span>
     <span class="pill">${g.phase === 'lobby' ? '대기 중' : year(g.round) + '년 · ' + g.round + '/' + g.max_round}</span>
     <span class="pill" id="tcount">👥 ${T.players.length}명</span>
     <button class="btn sm ghost" id="tmusic"></button><input type="range" id="tvol" min="0" max="1" step="0.05" value="${Music.vol}" title="음악 크기" style="width:80px">
@@ -1300,7 +1303,7 @@ function teacherLive() {
   if (T.game.contest) {
     if (T.game.phase === 'lobby') {
       chips.innerHTML = lobbyRoster();
-      if (!T.rmAt || Date.now() - T.rmAt > 4000) {
+      if (!T.view && (!T.rmAt || Date.now() - T.rmAt > 4000)) {
         T.rmAt = Date.now();
         rpc('sg_teacher_roster_missing', { p_code: T.code, p_pin: T.pin }).then(r => { T.rm = r; const c2 = document.getElementById('tchips'); if (c2 && T.game.phase === 'lobby') c2.innerHTML = lobbyRoster(); }).catch(() => {});
       }
@@ -1707,7 +1710,7 @@ async function showAllRank() {
 //     소개 동기화 · 공지 (학생 쪽)
 // =====================================================
 function syncOverlays(g) {
-  if (!g || document.body.classList.contains('teacher')) return;
+  if (!g || (document.body.classList.contains('teacher') && !document.body.classList.contains('viewonly'))) return;
   // 소개 슬라이드: 선생님이 넘기는 대로
   let ov = document.getElementById('tutov');
   if (g.tutorial_slide !== null && g.tutorial_slide !== undefined) {
@@ -1765,12 +1768,24 @@ async function rankBoot(scn) {
   view('hall');
 }
 
+// 보기 전용: 다른 교실 화면에 진행 화면만 띄우기 (비밀번호 없음, 조작 불가)
+async function watchBoot(code) {
+  document.body.classList.add('teacher', 'viewonly');
+  code = (code || '').trim().toUpperCase();
+  const r = await q(sb.from('sg_games').select('*').eq('code', code));
+  if (!r.length) { app.innerHTML = `<div class="wrap center"><div class="card"><h1>게임을 찾을 수 없어요</h1><p class="muted">주소의 코드(${esc(code)})를 확인해 주세요.</p></div></div>`; return; }
+  T.view = true; T.code = code; T.pin = null; T.game = r[0]; T.minutes = 5;
+  await teacherRefresh(true);
+  every(3000, () => syncOverlays(T.game));
+}
+
 // ===================== 시작 =====================
 (async () => {
   try {
     Mobile.apply();
     await loadCompanies();
     if (qs.has('rank')) await rankBoot();
+    else if (qs.has('watch')) await watchBoot(qs.get('watch'));
     else if (qs.has('teacher') || qs.has('t')) await teacherBoot();
     else await studentBoot();
   } catch (e) {
