@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1a0f1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="비번금고">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>내 비밀번호 금고</title>
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24162b;--panel2:#2e1d36;--line:#45304f;--ink:#fbf6fd;--mute:#c4b4cf;--dusk:#8f7aa8;--rose:#ff8fa3;--roseink:#2a0c14;--bad:#ff6b6b;--ok:#8fe3b0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--panel2);font-weight:600}
+button:hover{filter:brightness(1.15)}
+button.main{background:var(--rose);color:var(--roseink)}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.danger{background:#5a1f2a;color:#ffd6dc}
+button.small{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+input,textarea{width:100%;font-size:16px;background:#130a17;border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:46px}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 6px}
+p{margin:0 0 10px}
+.hidden{display:none!important}
+.mute{color:var(--mute)}
+.small-t{font-size:14px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+
+/* 잠금 화면 */
+#gate{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+.gate-box{width:100%;max-width:460px}
+.lock-art{display:block;width:min(200px,46vw);margin:0 auto 18px}
+.warn{background:#3a1622;border:1px solid #7a2c3f;border-radius:14px;padding:12px 14px;font-size:14px;color:#ffd6dc;margin:16px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:64px}
+.pw-wrap .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 10px;font-size:13px;background:transparent;color:var(--mute)}
+.strength{height:6px;border-radius:6px;background:#130a17;margin-top:8px;overflow:hidden}
+.strength i{display:block;height:100%;width:0;background:var(--bad);transition:width .2s}
+.gate-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+
+/* 금고 화면 */
+#vault header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand svg{width:24px;height:24px}
+.timer{font-size:13px;color:var(--mute)}
+.tools{max-width:980px;margin:0 auto;padding:0 16px 12px;display:flex;gap:10px;flex-wrap:wrap}
+.tools input{flex:1 1 220px}
+main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
+.count{font-size:14px;color:var(--mute);margin:4px 0 12px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.card-top{display:flex;gap:10px;align-items:center}
+.badge{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--roseink)}
+.card-top .t{flex:1}
+.card-top .name{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.card-top a{font-size:13px;color:var(--dusk);overflow-wrap:anywhere;text-decoration:none}
+.card-top a:hover{text-decoration:underline}
+.field{display:flex;align-items:center;gap:6px;background:#130a17;border-radius:10px;padding:4px 4px 4px 12px}
+.field .k{flex:none;font-size:12px;color:var(--mute);width:42px}
+.field .v{flex:1;overflow-wrap:anywhere;font-size:15px}
+.field .v.pw{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.memo{font-size:14px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 2px 0}
+.card-act{display:flex;gap:6px;justify-content:flex-end;margin-top:2px}
+.empty{text-align:center;padding:50px 16px;border:1px dashed var(--line);border-radius:18px;color:var(--mute)}
+.empty svg{width:90px;margin-bottom:10px}
+
+/* 대화상자 */
+.dim{position:fixed;inset:0;background:rgba(8,3,10,.72);display:grid;place-items:center;padding:16px;z-index:20}
+.dlg{width:100%;max-width:520px;max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.dlg-foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+.gen-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;background:#130a17;border-radius:12px;padding:14px;overflow-wrap:anywhere;min-height:54px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.checks label{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:15px;background:#130a17;border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer}
+.checks input{width:20px;height:20px;min-height:0;accent-color:var(--rose)}
+input[type=range]{padding:0;min-height:44px;background:transparent;border:0;accent-color:var(--rose)}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:600;z-index:30;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:520px){.bar .lab{display:none}.card-act button{flex:1}}
+</style>
+</head>
+<body>
+
+<!-- 처음 만들기 / 잠금 해제 화면 -->
+<section id="gate">
+  <div class="gate-box">
+    <svg class="lock-art" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96" fill="#2e1d36"/>
+      <path d="M66 92V70a34 34 0 0 1 68 0v22" fill="none" stroke="#8f7aa8" stroke-width="14" stroke-linecap="round"/>
+      <rect x="46" y="88" width="108" height="82" rx="18" fill="#ff8fa3"/>
+      <circle cx="100" cy="122" r="11" fill="#2a0c14"/>
+      <rect x="95" y="126" width="10" height="24" rx="5" fill="#2a0c14"/>
+      <circle cx="150" cy="54" r="5" fill="#fbf6fd"/><circle cx="40" cy="70" r="3" fill="#fbf6fd"/><circle cx="160" cy="150" r="3" fill="#8f7aa8"/>
+    </svg>
+
+    <!-- 처음 사용 -->
+    <form id="setupForm" class="hidden" autocomplete="off">
+      <h1>내 비밀번호 금고</h1>
+      <p class="mute">사이트 비밀번호들을 이 기기 안에 암호화해서 보관해요. 처음 한 번, 금고를 여는 <b>마스터 비밀번호</b>를 정해 주세요.</p>
+      <div class="warn">마스터 비밀번호는 어디에도 저장되지 않아서, 잊어버리면 누구도(만든 사람도) 되찾을 수 없어요. 종이에 적어 안전한 곳에 두는 것을 권해요.</div>
+      <label for="setPw">마스터 비밀번호 (8자 이상)</label>
+      <div class="pw-wrap"><input id="setPw" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="setPw">보기</button></div>
+      <div class="strength"><i id="setStr"></i></div>
+      <div class="small-t mute" id="setStrT">문장처럼 길게 만들면 기억하기 쉽고 안전해요. 예: 우리집 강아지는 산책을 좋아해!</div>
+      <label for="setPw2">한 번 더 입력</label>
+      <div class="pw-wrap"><input id="setPw2" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="setPw2">보기</button></div>
+      <div class="err" id="setErr"></div>
+      <button class="main" style="width:100%;margin-top:6px" id="setBtn">금고 만들기</button>
+      <div class="gate-links"><button type="button" class="ghost small" data-act="importGate">백업 파일로 복원하기</button></div>
+    </form>
+
+    <!-- 잠금 해제 -->
+    <form id="unlockForm" class="hidden" autocomplete="off">
+      <h1>금고가 잠겨 있어요</h1>
+      <p class="mute" id="unlockInfo">마스터 비밀번호를 입력하면 열려요.</p>
+      <label for="unPw">마스터 비밀번호</label>
+      <div class="pw-wrap"><input id="unPw" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="unPw">보기</button></div>
+      <div class="err" id="unErr"></div>
+      <button class="main" style="width:100%;margin-top:6px" id="unBtn">열기</button>
+      <div class="gate-links">
+        <button type="button" class="ghost small" data-act="importGate">백업 파일로 복원하기</button>
+        <button type="button" class="ghost small" data-act="wipe">금고 전체 삭제</button>
+      </div>
+    </form>
+
+    <div id="noCrypto" class="warn hidden">이 브라우저에서는 암호화 기능(Web Crypto)을 쓸 수 없어요. 최신 크롬, 엣지, 사파리, 파이어폭스에서 파일을 열어 주세요.</div>
+  </div>
+</section>
+
+<!-- 금고 화면 -->
+<section id="vault" class="hidden">
+  <header>
+    <div class="bar">
+      <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" fill="#ff8fa3"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#8f7aa8" stroke-width="2.4"/></svg>내 비밀번호 금고</div>
+      <span class="timer" id="timer"></span>
+      <button class="main" data-act="add">+ <span class="lab">새로 </span>추가</button>
+      <button class="ghost" data-act="lock" title="지금 잠그기">잠그기</button>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="사이트 이름, 아이디, 메모로 검색" aria-label="검색">
+      <button class="ghost small" data-act="gen">비밀번호 만들기</button>
+      <button class="ghost small" data-act="settings">백업·설정</button>
+    </div>
+  </header>
+  <main>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </main>
+</section>
+
+<!-- 항목 편집 -->
+<div class="dim hidden" id="dlgEdit" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <form class="dlg" id="editForm" autocomplete="off">
+    <h2 id="edTitle">새 비밀번호 추가</h2>
+    <label for="edName">사이트·서비스 이름 *</label>
+    <input id="edName" placeholder="예: 네이버, 나이스, 은행 앱">
+    <label for="edUrl">주소 (선택)</label>
+    <input id="edUrl" placeholder="예: naver.com" inputmode="url">
+    <label for="edUser">아이디 또는 이메일</label>
+    <input id="edUser" autocomplete="off">
+    <label for="edPw">비밀번호</label>
+    <div class="pw-wrap"><input id="edPw" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="edPw">보기</button></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="ghost small" data-act="genInto">무작위로 만들어 넣기</button></div>
+    <label for="edMemo">메모 (선택)</label>
+    <textarea id="edMemo" placeholder="예: 비밀번호 3개월마다 변경, 보안 질문 힌트"></textarea>
+    <div class="err" id="edErr"></div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" data-act="closeEdit">취소</button>
+      <button class="main">저장</button>
+    </div>
+  </form>
+</div>
+
+<!-- 비밀번호 생성기 -->
+<div class="dim hidden" id="dlgGen" role="dialog" aria-modal="true" aria-labelledby="genTitle">
+  <div class="dlg">
+    <h2 id="genTitle">비밀번호 만들기</h2>
+    <p class="mute small-t">추측하기 어려운 비밀번호를 무작위로 만들어요.</p>
+    <div class="gen-out" id="genOut"></div>
+    <label for="genLen">길이: <b id="genLenT">16</b>자</label>
+    <input id="genLen" type="range" min="8" max="40" value="16">
+    <div class="checks">
+      <label><input type="checkbox" id="gU" checked>대문자 A-Z</label>
+      <label><input type="checkbox" id="gL" checked>소문자 a-z</label>
+      <label><input type="checkbox" id="gD" checked>숫자 0-9</label>
+      <label><input type="checkbox" id="gS" checked>특수문자 !@#</label>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" data-act="closeGen">닫기</button>
+      <button type="button" class="ghost" data-act="regen">다시 만들기</button>
+      <button type="button" class="main" id="genUse" data-act="genCopy">복사하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 백업·설정 -->
+<div class="dim hidden" id="dlgSet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="dlg">
+    <h2 id="setTitle">백업·설정</h2>
+    <p class="mute small-t">금고는 이 브라우저 안에만 있어요. 브라우저 기록·사이트 데이터를 지우면 함께 사라지니, 가끔 백업 파일을 받아 두세요. 백업 파일도 암호화되어 있어서 마스터 비밀번호 없이는 열 수 없어요.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="main" data-act="export">백업 파일 받기</button>
+      <button class="ghost" data-act="importIn">백업 파일 불러오기</button>
+    </div>
+    <label for="idleSel" style="margin-top:22px">자동 잠금</label>
+    <select id="idleSel" style="width:100%;min-height:46px;background:#130a17;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px">
+      <option value="1">1분 동안 사용하지 않으면</option>
+      <option value="3">3분 동안 사용하지 않으면</option>
+      <option value="5">5분 동안 사용하지 않으면</option>
+      <option value="10">10분 동안 사용하지 않으면</option>
+    </select>
+    <div style="margin-top:22px">
+      <button class="ghost" style="width:100%" data-act="changeMaster">마스터 비밀번호 바꾸기</button>
+    </div>
+    <div class="dlg-foot"><button type="button" class="ghost" data-act="closeSet">닫기</button></div>
+  </div>
+</div>
+
+<!-- 마스터 비밀번호 확인/변경 공용 -->
+<div class="dim hidden" id="dlgPw" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <form class="dlg" id="pwForm" autocomplete="off">
+    <h2 id="pwTitle"></h2>
+    <p class="mute small-t" id="pwDesc"></p>
+    <div id="pwF1"><label for="pw1" id="pw1L">비밀번호</label>
+    <div class="pw-wrap"><input id="pw1" type="password" autocomplete="off"><button type="button" class="eye" data-eye="pw1">보기</button></div></div>
+    <div id="pwF2"><label for="pw2">새 마스터 비밀번호 (8자 이상)</label>
+    <div class="pw-wrap"><input id="pw2" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="pw2">보기</button></div>
+    <label for="pw3">새 비밀번호 한 번 더</label>
+    <div class="pw-wrap"><input id="pw3" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="pw3">보기</button></div></div>
+    <div class="err" id="pwErr"></div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" data-act="closePw">취소</button>
+      <button class="main" id="pwOk">확인</button>
+    </div>
+  </form>
+</div>
+
+<!-- 확인 상자 -->
+<div class="dim hidden" id="dlgAsk" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="dlg">
+    <h2 id="askTitle"></h2>
+    <p class="mute" id="askText"></p>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" id="askNo">취소</button>
+      <button type="button" class="danger" id="askYes">확인</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+const KEY = 'pwvault.v1';
+const IDLE_KEY = 'pwvault.idle';
+const ITER = 600000;
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+// ---------- 상태 (잠금 해제 중에만 메모리에 있음) ----------
+let cryptoKey = null;   // 추출 불가능한 AES-GCM 키
+let salt = null;        // Uint8Array
+let items = [];         // 평문 항목 (메모리에만)
+let editingId = null;
+let lastAct = Date.now();
+let idleMin = 5;
+let clipTimer = null;
+let pendingImport = null;
+
+// ---------- 저장소 ----------
+const store = {
+  get(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } },
+  set(v){ localStorage.setItem(KEY, v); },
+  del(){ try { localStorage.removeItem(KEY); } catch(e){} }
+};
+try { const v = +localStorage.getItem(IDLE_KEY); if ([1,3,5,10].includes(v)) idleMin = v; } catch(e){}
+
+// ---------- 암호화 ----------
+const b64 = u8 => { let s=''; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+async function deriveKey(pw, saltU8, iter){
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', salt:saltU8, iterations:iter},
+    base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function sealBlob(key, saltU8, data){
+  const iv = rand(12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc.encode(JSON.stringify(data))));
+  return {app:'pw-vault', v:1, kdf:'PBKDF2-SHA256', iter:ITER, salt:b64(saltU8), iv:b64(iv), ct:b64(ct), saved:new Date().toISOString()};
+}
+async function openBlob(blob, pw){
+  const s = unb64(blob.salt);
+  const key = await deriveKey(pw, s, blob.iter);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(blob.iv)}, key, unb64(blob.ct)); // 비밀번호가 틀리면 여기서 실패
+  const data = JSON.parse(dec.decode(pt));
+  return {key, salt:s, data};
+}
+function validBlob(o){
+  return o && o.app === 'pw-vault' && o.v === 1 && typeof o.salt === 'string' && typeof o.iv === 'string'
+    && typeof o.ct === 'string' && Number.isInteger(o.iter) && o.iter >= 100000 && o.iter <= 10000000;
+}
+function readStored(){
+  const raw = store.get(); if (!raw) return null;
+  try { const o = JSON.parse(raw); return validBlob(o) ? o : null; } catch(e){ return null; }
+}
+async function save(){
+  const blob = await sealBlob(cryptoKey, salt, {items});
+  try { store.set(JSON.stringify(blob)); }
+  catch(e){ toast('저장하지 못했어요. 브라우저 저장공간을 확인하고 백업 파일을 받아 두세요.'); throw e; }
+}
+
+// ---------- 화면 전환 ----------
+function showGate(){
+  $('vault').classList.add('hidden'); $('gate').classList.remove('hidden');
+  const stored = readStored();
+  $('setupForm').classList.toggle('hidden', !!stored);
+  $('unlockForm').classList.toggle('hidden', !stored);
+  if (stored){
+    const d = new Date(stored.saved);
+    $('unlockInfo').textContent = '마스터 비밀번호를 입력하면 열려요.' + (isNaN(d) ? '' : ' 마지막 저장: ' + d.toLocaleString('ko-KR'));
+    setTimeout(() => $('unPw').focus(), 50);
+  } else setTimeout(() => $('setPw').focus(), 50);
+}
+function showVault(){
+  $('gate').classList.add('hidden'); $('vault').classList.remove('hidden');
+  ['setPw','setPw2','unPw'].forEach(i => $(i).value = '');
+  $('q').value = ''; lastAct = Date.now(); render();
+}
+function lock(msg){
+  cryptoKey = null; salt = null; items = []; editingId = null;
+  $('list').innerHTML = '';
+  document.querySelectorAll('.dim').forEach(d => d.classList.add('hidden'));
+  document.querySelectorAll('input[type=password],#pw1,#pw2,#pw3,#edPw,#edUser,#edName,#edUrl,#edMemo').forEach(e => e.value = '');
+  $('genOut').textContent = '';
+  showGate();
+  if (msg) toast(msg);
+}
+
+// ---------- 목록 그리기 ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hues = ['#ff8fa3','#ffc08f','#f6e27f','#9fe0c0','#8fd3ff','#b9a6ff','#f3a6e6'];
+function color(name){ let h=0; for (const c of name) h = (h*31 + c.codePointAt(0)) >>> 0; return hues[h % hues.length]; }
+function safeUrl(u){
+  u = (u || '').trim(); if (!u) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; }
+}
+const shown = new Set();
+function render(){
+  const q = $('q').value.trim().toLowerCase();
+  const list = items.slice().sort((a,b) => a.name.localeCompare(b.name, 'ko'))
+    .filter(it => !q || [it.name, it.url, it.user, it.memo].some(v => (v||'').toLowerCase().includes(q)));
+  $('count').textContent = items.length ? (q ? `검색 결과 ${list.length}개 / 전체 ${items.length}개` : `저장된 항목 ${items.length}개`) : '';
+  if (!items.length){
+    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1"><svg viewBox="0 0 90 90" aria-hidden="true"><rect x="15" y="38" width="60" height="44" rx="10" fill="#2e1d36"/><path d="M29 38V28a16 16 0 0 1 32 0v10" fill="none" stroke="#8f7aa8" stroke-width="7"/><circle cx="45" cy="58" r="6" fill="#ff8fa3"/></svg><p><b>아직 저장된 비밀번호가 없어요.</b></p><p>위의 <b>+ 추가</b>를 눌러 첫 사이트를 넣어 보세요.</p></div>`;
+    return;
+  }
+  if (!list.length){ $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">'${esc($('q').value)}'에 맞는 항목이 없어요.</div>`; return; }
+  $('list').innerHTML = list.map(it => {
+    const url = safeUrl(it.url), open = shown.has(it.id);
+    return `<article class="card">
+      <div class="card-top">
+        <div class="badge" style="background:${color(it.name)}">${esc([...it.name][0] || '?')}</div>
+        <div class="t"><div class="name">${esc(it.name)}</div>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(it.url)}</a>` : ''}</div>
+      </div>
+      ${it.user ? `<div class="field"><span class="k">아이디</span><span class="v">${esc(it.user)}</span><button class="small ghost" data-act="copyUser" data-id="${it.id}">복사</button></div>` : ''}
+      ${it.pw ? `<div class="field"><span class="k">비번</span><span class="v pw">${open ? esc(it.pw) : '••••••••'}</span><button class="small ghost" data-act="toggle" data-id="${it.id}" aria-label="비밀번호 ${open?'숨기기':'보기'}">${open ? '숨기기' : '보기'}</button><button class="small main" data-act="copyPw" data-id="${it.id}">복사</button></div>` : ''}
+      ${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}
+      <div class="card-act"><button class="small ghost" data-act="edit" data-id="${it.id}">수정</button><button class="small ghost" data-act="del" data-id="${it.id}">삭제</button></div>
+    </article>`;
+  }).join('');
+}
+
+// ---------- 알림·확인 ----------
+let toastT;
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2800); }
+function ask(title, text, yesLabel){
+  return new Promise(res => {
+    $('askTitle').textContent = title; $('askText').textContent = text; $('askYes').textContent = yesLabel || '확인';
+    const d = $('dlgAsk'); d.classList.remove('hidden'); $('askNo').focus();
+    const done = v => { d.classList.add('hidden'); $('askYes').onclick = $('askNo').onclick = null; res(v); };
+    $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false);
+  });
+}
+async function copy(text, what){
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`${what}를 복사했어요. 30초 뒤 클립보드를 비울게요.`);
+    clearTimeout(clipTimer);
+    clipTimer = setTimeout(() => { navigator.clipboard.writeText('').catch(() => {}); }, 30000);
+  } catch(e){ toast('복사하지 못했어요. 보기를 눌러 직접 확인해 주세요.'); }
+}
+
+// ---------- 비밀번호 세기·생성 ----------
+function strength(pw){
+  let s = 0; if (pw.length >= 8) s++; if (pw.length >= 12) s++; if (pw.length >= 16) s++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++; if (/\d/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++;
+  return Math.min(5, s);
+}
+function genPw(len, sets){
+  const pools = [];
+  if (sets.U) pools.push('ABCDEFGHJKLMNPQRSTUVWXYZ');
+  if (sets.L) pools.push('abcdefghijkmnopqrstuvwxyz');
+  if (sets.D) pools.push('23456789');
+  if (sets.S) pools.push('!@#$%^&*-_=+?');
+  if (!pools.length) pools.push('abcdefghijkmnopqrstuvwxyz');
+  const all = pools.join('');
+  const pick = str => { const lim = 4294967296 - (4294967296 % str.length); let x; do { x = crypto.getRandomValues(new Uint32Array(1))[0]; } while (x >= lim); return str[x % str.length]; };
+  for (;;){ // 고른 종류가 모두 한 번 이상 들어가도록
+    let out = ''; for (let i = 0; i < len; i++) out += pick(all);
+    if (pools.every(p => [...out].some(c => p.includes(c)))) return out;
+  }
+}
+const genOpts = () => ({U:$('gU').checked, L:$('gL').checked, D:$('gD').checked, S:$('gS').checked});
+function regen(){ $('genLenT').textContent = $('genLen').value; $('genOut').textContent = genPw(+$('genLen').value, genOpts()); }
+
+// ---------- 처음 만들기 ----------
+$('setPw').addEventListener('input', () => {
+  const s = strength($('setPw').value); const i = $('setStr');
+  i.style.width = (s * 20) + '%'; i.style.background = s < 3 ? 'var(--bad)' : s < 4 ? '#f6c56f' : 'var(--ok)';
+});
+$('setupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = $('setPw').value, b = $('setPw2').value;
+  if ([...a].length < 8) return $('setErr').textContent = '8자 이상으로 정해 주세요.';
+  if (a !== b) return $('setErr').textContent = '두 번 입력한 비밀번호가 달라요.';
+  $('setErr').textContent = ''; $('setBtn').disabled = true; $('setBtn').textContent = '금고를 만드는 중…';
+  try {
+    salt = rand(16); cryptoKey = await deriveKey(a, salt, ITER); items = [];
+    await save(); showVault(); toast('금고를 만들었어요. 첫 비밀번호를 추가해 보세요.');
+  } catch(err){ cryptoKey = null; $('setErr').textContent = '금고를 만들지 못했어요. 다른 브라우저에서 다시 시도해 주세요.'; }
+  finally { $('setBtn').disabled = false; $('setBtn').textContent = '금고 만들기'; }
+});
+
+// ---------- 잠금 해제 ----------
+let fails = 0;
+$('unlockForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const stored = readStored(); if (!stored) return showGate();
+  const pw = $('unPw').value; if (!pw) return;
+  $('unBtn').disabled = true; $('unBtn').textContent = '여는 중…'; $('unErr').textContent = '';
+  try {
+    const r = await openBlob(stored, pw);
+    cryptoKey = r.key; salt = r.salt; items = Array.isArray(r.data.items) ? r.data.items : [];
+    fails = 0;
+    if (stored.iter !== ITER) await save(); // 예전 설정이면 현재 강도로 다시 저장
+    showVault();
+  } catch(err){
+    fails++;
+    $('unErr').textContent = '마스터 비밀번호가 맞지 않아요.' + (fails >= 3 ? ' 대소문자, 한/영 전환, 띄어쓰기를 확인해 보세요.' : '');
+    $('unPw').select();
+  } finally { $('unBtn').disabled = false; $('unBtn').textContent = '열기'; }
+});
+
+// ---------- 항목 편집 ----------
+function openEdit(it){
+  editingId = it ? it.id : null;
+  $('edTitle').textContent = it ? '항목 수정' : '새 비밀번호 추가';
+  $('edName').value = it?.name || ''; $('edUrl').value = it?.url || ''; $('edUser').value = it?.user || '';
+  $('edPw').value = it?.pw || ''; $('edPw').type = 'password'; $('edMemo').value = it?.memo || ''; $('edErr').textContent = '';
+  document.querySelector('[data-eye=edPw]').textContent = '보기';
+  $('dlgEdit').classList.remove('hidden'); setTimeout(() => $('edName').focus(), 30);
+}
+$('editForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('edName').value.trim();
+  if (!name) return $('edErr').textContent = '사이트·서비스 이름을 적어 주세요.';
+  const rec = {name, url:$('edUrl').value.trim(), user:$('edUser').value.trim(), pw:$('edPw').value, memo:$('edMemo').value.trim(), updated:Date.now()};
+  const before = items.slice();
+  if (editingId){ const i = items.findIndex(x => x.id === editingId); if (i >= 0) items[i] = {...items[i], ...rec}; }
+  else items.push({id: b64(rand(9)).replace(/[+/=]/g, ''), created:Date.now(), ...rec});
+  try { await save(); } catch(err){ items = before; return; }
+  $('dlgEdit').classList.add('hidden'); $('edPw').value = '';
+  render(); toast(editingId ? '수정했어요.' : '저장했어요.'); editingId = null;
+});
+
+// ---------- 마스터 비밀번호 공용 상자 ----------
+let pwMode = null; // 'change' | 'import'
+function openPw(mode){
+  pwMode = mode; $('pwErr').textContent = ''; ['pw1','pw2','pw3'].forEach(i => { $(i).value = ''; $(i).type = 'password'; });
+  if (mode === 'change'){
+    $('pwTitle').textContent = '마스터 비밀번호 바꾸기';
+    $('pwDesc').textContent = '바꾼 뒤에는 예전 백업 파일은 예전 비밀번호로만 열려요. 새 백업 파일을 받아 두세요.';
+    $('pw1L').textContent = '지금 마스터 비밀번호'; $('pwF2').classList.remove('hidden');
+  } else {
+    $('pwTitle').textContent = '백업 파일 열기';
+    $('pwDesc').textContent = '이 백업 파일을 만들 때 쓰던 마스터 비밀번호를 입력해 주세요. 확인되면 지금 이 브라우저의 금고가 백업 내용으로 바뀌어요.';
+    $('pw1L').textContent = '백업 파일의 마스터 비밀번호'; $('pwF2').classList.add('hidden');
+  }
+  $('dlgPw').classList.remove('hidden'); setTimeout(() => $('pw1').focus(), 30);
+}
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p1 = $('pw1').value; if (!p1) return;
+  $('pwOk').disabled = true; $('pwErr').textContent = '';
+  try {
+    if (pwMode === 'change'){
+      const p2 = $('pw2').value, p3 = $('pw3').value;
+      if ([...p2].length < 8) throw new Error('새 비밀번호는 8자 이상으로 정해 주세요.');
+      if (p2 !== p3) throw new Error('새 비밀번호를 두 번 똑같이 입력해 주세요.');
+      try { await openBlob(readStored(), p1); } catch(x){ throw new Error('지금 마스터 비밀번호가 맞지 않아요.'); }
+      const ns = rand(16), nk = await deriveKey(p2, ns, ITER);
+      const oldK = cryptoKey, oldS = salt; cryptoKey = nk; salt = ns;
+      try { await save(); } catch(x){ cryptoKey = oldK; salt = oldS; throw new Error('저장하지 못했어요.'); }
+      $('dlgPw').classList.add('hidden'); toast('마스터 비밀번호를 바꿨어요. 새 백업 파일을 받아 두세요.');
+    } else {
+      let r; try { r = await openBlob(pendingImport, p1); } catch(x){ throw new Error('이 백업 파일의 마스터 비밀번호가 맞지 않아요.'); }
+      cryptoKey = r.key; salt = r.salt; items = Array.isArray(r.data.items) ? r.data.items : [];
+      await save(); pendingImport = null;
+      document.querySelectorAll('.dim').forEach(d => d.classList.add('hidden'));
+      showVault(); toast(`백업에서 ${items.length}개 항목을 복원했어요.`);
+    }
+  } catch(err){ $('pwErr').textContent = err.message || '다시 시도해 주세요.'; }
+  finally { $('pwOk').disabled = false; ['pw1','pw2','pw3'].forEach(i => { if (!$('pwErr').textContent) $(i).value = ''; }); }
+});
+
+// ---------- 백업 ----------
+async function exportBackup(){
+  try {
+    const blob = await sealBlob(cryptoKey, salt, {items});
+    const f = new Blob([JSON.stringify(blob, null, 1)], {type:'application/json'});
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f); a.download = `비밀번호금고-백업-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('백업 파일을 받았어요. USB나 클라우드 드라이브에 따로 보관하세요.');
+  } catch(e){ toast('백업 파일을 만들지 못했어요.'); }
+}
+$('fileIn').addEventListener('change', async () => {
+  const f = $('fileIn').files[0]; $('fileIn').value = ''; if (!f) return;
+  if (f.size > 20 * 1024 * 1024) return toast('파일이 너무 커요. 금고 백업 파일이 맞는지 확인해 주세요.');
+  let o; try { o = JSON.parse(await f.text()); } catch(e){ o = null; }
+  if (!validBlob(o)) return toast('금고 백업 파일이 아니에요.');
+  if (readStored()){
+    const ok = await ask('백업으로 바꿀까요?', '지금 이 브라우저에 있는 금고 내용은 백업 파일 내용으로 바뀌고, 지금 내용은 사라져요. 필요하면 먼저 지금 금고의 백업 파일을 받아 두세요.', '백업으로 바꾸기');
+    if (!ok) return;
+  }
+  pendingImport = o; openPw('import');
+});
+
+// ---------- 버튼 처리 ----------
+document.addEventListener('click', async e => {
+  const eye = e.target.closest('[data-eye]');
+  if (eye){ const inp = $(eye.dataset.eye); const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; eye.textContent = show ? '숨기기' : '보기'; return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.dataset.id, it = id && items.find(x => x.id === id);
+  switch (b.dataset.act){
+    case 'add': openEdit(null); break;
+    case 'edit': if (it) openEdit(it); break;
+    case 'closeEdit': $('dlgEdit').classList.add('hidden'); $('edPw').value = ''; editingId = null; break;
+    case 'del':
+      if (it && await ask('삭제할까요?', `'${it.name}' 항목을 지우면 되돌릴 수 없어요.`, '삭제')){
+        const before = items.slice(); items = items.filter(x => x.id !== id);
+        try { await save(); render(); toast('삭제했어요.'); } catch(err){ items = before; }
+      } break;
+    case 'toggle': if (it){ shown.has(id) ? shown.delete(id) : shown.add(id); render(); } break;
+    case 'copyPw': if (it) copy(it.pw, '비밀번호'); break;
+    case 'copyUser': if (it) copy(it.user, '아이디'); break;
+    case 'lock': lock('잠갔어요.'); break;
+    case 'gen': regen(); $('dlgGen').classList.remove('hidden'); break;
+    case 'regen': regen(); break;
+    case 'genCopy': copy($('genOut').textContent, '비밀번호'); break;
+    case 'closeGen': $('dlgGen').classList.add('hidden'); $('genOut').textContent = ''; break;
+    case 'genInto': $('edPw').value = genPw(16, {U:1, L:1, D:1, S:1}); $('edPw').type = 'text'; document.querySelector('[data-eye=edPw]').textContent = '숨기기'; break;
+    case 'settings': $('idleSel').value = String(idleMin); $('dlgSet').classList.remove('hidden'); break;
+    case 'closeSet': $('dlgSet').classList.add('hidden'); break;
+    case 'export': exportBackup(); break;
+    case 'importIn': case 'importGate': $('fileIn').click(); break;
+    case 'changeMaster': $('dlgSet').classList.add('hidden'); openPw('change'); break;
+    case 'closePw': $('dlgPw').classList.add('hidden'); pendingImport = null; ['pw1','pw2','pw3'].forEach(i => $(i).value = ''); break;
+    case 'wipe':
+      if (await ask('금고 전체를 삭제할까요?', '이 브라우저에 저장된 모든 비밀번호가 지워져요. 백업 파일이 없으면 되찾을 수 없어요.', '전체 삭제')){
+        store.del(); lock(); toast('금고를 삭제했어요.');
+      } break;
+  }
+});
+['gU','gL','gD','gS','genLen'].forEach(i => $(i).addEventListener('input', regen));
+$('idleSel').addEventListener('change', () => { idleMin = +$('idleSel').value; try { localStorage.setItem(IDLE_KEY, String(idleMin)); } catch(e){} toast(`${idleMin}분 동안 쓰지 않으면 잠가요.`); });
+$('q').addEventListener('input', render);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  for (const [d, act] of [['dlgAsk','askNo'],['dlgPw','closePw'],['dlgEdit','closeEdit'],['dlgGen','closeGen'],['dlgSet','closeSet']]){
+    if (!$(d).classList.contains('hidden')){ act === 'askNo' ? $('askNo').click() : document.querySelector(`[data-act=${act}]`).click(); break; }
+  }
+});
+
+// ---------- 자동 잠금 ----------
+['pointerdown','keydown','scroll','touchstart','input'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, {passive:true, capture:true}));
+setInterval(() => {
+  if (!cryptoKey) return;
+  const left = idleMin * 60000 - (Date.now() - lastAct);
+  if (left <= 0) return lock('오래 사용하지 않아 자동으로 잠갔어요.');
+  const s = Math.ceil(left / 1000);
+  $('timer').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} 뒤 잠김`;
+}, 1000);
+
+// ---------- 시작 ----------
+if (!window.crypto || !crypto.subtle){ $('noCrypto').classList.remove('hidden'); }
+else showGate();
+}
+</script>
+</body>
+</html>
