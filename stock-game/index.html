@@ -398,6 +398,19 @@ table.rank tr.me{background:var(--gold-t)}
 .bigcount{font-family:var(--disp);font-size:56px;color:var(--navy);width:100%;text-align:center;line-height:1.1}.bigcount small{font-size:20px;margin-left:6px}
 #tchips{flex-direction:column}
 .banbox b{display:block;margin-bottom:8px}
+.race{padding:18px 20px}
+.racehd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}.racehd b{font-family:var(--disp);font-weight:400;font-size:24px;color:var(--navy)}
+.track{position:relative}
+.rrow{position:absolute;left:0;right:0;top:0;height:42px;display:grid;grid-template-columns:44px 58px 1fr 110px 52px;align-items:center;gap:10px;
+  padding:0 10px;border-radius:8px;transition:transform .9s cubic-bezier(.5,0,.2,1),background .4s}
+.rrow .rk{font-family:var(--disp);font-size:22px;text-align:center}
+.rrow .rb{font-weight:800;font-size:19px}
+.rbar{height:22px;background:#E3EDE8;border-radius:4px;overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--navy);border-radius:4px;transition:width 2.2s cubic-bezier(.3,0,.2,1)}
+.rrow .rval{text-align:right;font-family:var(--disp);font-size:19px}
+.rrow .rdel{text-align:center;font-size:15px}.rrow .rdel .up{color:var(--up)}.rrow .rdel .down{color:var(--down)}
+.rrow.lead{background:var(--gold-t);box-shadow:inset 0 0 0 2px var(--gold)}.rrow.lead .rbar i{background:var(--gold-d)}
+.rrow.noanim,.rrow.noanim .rbar i{transition:none}
 .banrow{display:grid;grid-template-columns:30px 42px 1fr 86px 40px;align-items:center;gap:8px;padding:5px 0;font-size:14px}
 .banrow.me{background:var(--gold-t);border-radius:6px;margin:0 -6px;padding:5px 6px}
 .banrow .bl{font-weight:800}.banrow .bv{text-align:right;font-family:var(--disp);font-size:15px}.banrow .bc{color:var(--sub);font-size:12px;text-align:right}
@@ -1399,19 +1412,60 @@ function teacherReveal() {
     <div class="card" style="margin-top:14px">${rows}</div>
     <div class="${animate ? 'pop' : ''}" ${d(after)} style="margin-top:16px">${mvpBox(roundMvp(T.results, T.players, g.round), g.round)}</div>
     ${rv && rv.quiz ? `<div class="${animate ? 'pop' : ''}" ${d(after + .4)} style="margin-top:16px">${quizAnswerBox(rv.quiz)}</div>` : ''}
-    <div class="grid g2 ${animate ? 'pop' : ''}" ${d(after + .8)} style="margin-top:16px">
+    ${g.contest ? `<div class="${animate ? 'pop' : ''}" ${d(after + .6)} style="margin-top:16px">${raceHtml(g)}</div>` : ''}
+    <div class="grid g2 ${animate ? 'pop' : ''}" ${d(after + (g.contest ? 1.2 : .8))} style="margin-top:16px">
       <div class="card"><h2 style="margin-top:0">🏆 ${g.contest ? '전체' : '우리 반'} 순위 TOP 10</h2>${rankTable(sorted, prev, 10)}</div>
-      ${g.contest ? banBars(banStats(T.players), 0, '🏫 반별 평균 금액') : ''}
       <div class="card" style="background:#fffaea"><h2 style="margin-top:0">💡 올해의 교훈</h2><div style="font-size:19px;line-height:1.7">${esc(rv ? rv.summary : '')}</div>
         <div style="margin-top:20px">${isFinal ? `<button class="btn gold big" id="tfinal">🎉 최종 시상식 보기</button>` : `${minutesSel()} <button class="btn gold big" id="tstart">▶ ${year(g.round + 1)}년 시작</button>`}</div></div>
     </div></div>`;
   if (animate) setTimeout(() => { const p = document.getElementById('tpass'); if (p) p.remove(); }, 1000);
+  if (g.contest) runRace(animate ? (after + 1.1) * 1000 : -1);
   const tf = document.getElementById('tfinal');
   if (tf) tf.onclick = async () => {
     tf.disabled = true;
     try { await rpc('sg_teacher_finish', { p_code: T.code, p_pin: T.pin }); await teacherRefresh(); }
     catch (e) { toast(e.message, true); tf.disabled = false; }
   };
+}
+// 🏁 반 대항 레이스: 작년 말 → 올해 말 반별 평균, 막대가 자라고 순위가 자리를 바꿈
+const RACE_H = 50;
+function raceData(g) {
+  const pb = {}; T.players.forEach(p => { pb[p.id] = p.ban; });
+  const b0 = {}; T.results.filter(r => r.round === g.round).forEach(r => { const b = pb[r.player_id]; if (!b) return; (b0[b] = b0[b] || []).push(r.value_before); });
+  const list = banStats(T.players).map(x => { const v = b0[x.ban]; return { ban: x.ban, v1: x.avg, v0: v && v.length ? v.reduce((a, c) => a + c, 0) / v.length : x.avg }; });
+  const r0 = list.slice().sort((a, b) => b.v0 - a.v0), r1 = list.slice().sort((a, b) => b.v1 - a.v1);
+  list.forEach(x => { x.k0 = r0.indexOf(x); x.k1 = r1.indexOf(x); });
+  const all = list.flatMap(x => [x.v0, x.v1]), lo = Math.min(...all) * 0.985, hi = Math.max(...all);
+  list.forEach(x => { x.w0 = hi > lo ? 18 + (x.v0 - lo) / (hi - lo) * 82 : 100; x.w1 = hi > lo ? 18 + (x.v1 - lo) / (hi - lo) * 82 : 100; });
+  return list;
+}
+function raceHtml(g) {
+  const L = raceData(g); T.race = L; if (!L.length) return '';
+  return `<div class="card race" id="race"><div class="racehd"><b>🏁 반 대항 레이스</b><span class="muted">${year(g.round)}년 반별 평균 자산 · 1등 반이 바뀔까요?</span></div>
+    <div class="track" style="height:${L.length * RACE_H}px">${L.map(x => `<div class="rrow" id="rr${x.ban}" style="transform:translateY(${x.k0 * RACE_H}px)">
+      <span class="rk">${x.k0 + 1}</span><span class="rb">${x.ban}반</span><div class="rbar"><i style="width:${x.w0}%"></i></div><span class="rval">${man(x.v0)}</span><span class="rdel"></span></div>`).join('')}</div></div>`;
+}
+function runRace(delay) {
+  const L = T.race; if (!L || !L.length) return;
+  const fin = (instant) => L.forEach(x => {
+    const el = document.getElementById('rr' + x.ban); if (!el) return;
+    if (instant) el.classList.add('noanim');
+    el.style.transform = `translateY(${x.k1 * RACE_H}px)`;
+    el.querySelector('.rk').innerHTML = x.k1 < 3 ? medal(x.k1) : x.k1 + 1;
+    const dd = x.k0 - x.k1; el.querySelector('.rdel').innerHTML = dd > 0 ? `<b class="up">▲${dd}</b>` : dd < 0 ? `<b class="down">▼${-dd}</b>` : '<span class="muted">-</span>';
+    el.classList.toggle('lead', x.k1 === 0);
+  });
+  const grow = (instant) => L.forEach(x => {
+    const el = document.getElementById('rr' + x.ban); if (!el) return;
+    if (instant) el.classList.add('noanim');
+    el.querySelector('.rbar i').style.width = x.w1 + '%';
+    if (instant) { el.querySelector('.rval').textContent = man(x.v1); return; }
+    const t0 = performance.now(), D = 2200, v = el.querySelector('.rval');
+    const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); v.textContent = man(x.v0 + (x.v1 - x.v0) * e); if (k < 1 && v.isConnected) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  if (delay < 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) { grow(true); fin(true); return; }
+  setTimeout(() => { grow(false); setTimeout(() => fin(false), 2400); }, delay);
 }
 function teacherAwards() {
   const sorted = T.players.slice().sort((a, b) => b.value - a.value);
