@@ -428,6 +428,7 @@ table.rank tr.me{background:var(--gold-t)}
 .tutov{z-index:70}.tutov .card{max-height:88vh;overflow:auto}
 .noticeov{z-index:80}
 .brkov{z-index:82}
+#netbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:95;background:#2B2B2B;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 body.viewonly .wrap .btn, body.viewonly #tnotice, body.viewonly #tmanage, body.viewonly #tout, body.viewonly #tmin, body.viewonly .wrap select{display:none!important}
 body.viewonly .tutov .slnav{display:none!important}
 .start-card{max-width:420px!important;width:100%;text-align:center;border:3px solid var(--gold);animation:popin .35s ease-out}
@@ -832,25 +833,45 @@ function studentLogout() {
   if (S.chan) { sb.removeChannel(S.chan); S.chan = null; }
   S.token = null; S.key = ''; studentJoin();
 }
+// 연결 상태에 맞춰 묻는 간격 조절: 실시간 연결이 살아 있으면 길게, 실패가 이어지면 점점 길게(최대 60초)
+const NET = { fails: 0, rtOk: false };
+function pollDelay() {
+  const contest = S.game && S.game.contest;
+  let base = contest ? (NET.rtOk ? 20000 : 10000) : (NET.rtOk ? 8000 : 3000);
+  if (NET.fails) base = Math.min(60000, base * Math.pow(2, Math.min(NET.fails, 5)));
+  return Math.round(base * (0.75 + Math.random() * 0.5));
+}
+function schedulePoll() {
+  const gen = S.pollGen = (S.pollGen || 0) + 1;
+  const tick = () => timers.push(setTimeout(async () => { if (gen !== S.pollGen) return; await studentPoll(false); if (gen === S.pollGen) tick(); }, pollDelay()));
+  tick();
+}
+function netBanner(on) {
+  let b = document.getElementById('netbar');
+  if (on && !b) { b = document.createElement('div'); b.id = 'netbar'; b.innerHTML = '📶 연결이 잠시 불안정해요. <b>자동으로 다시 연결하는 중</b>이니 새로고침하지 말고 기다려 주세요.'; document.body.appendChild(b); }
+  if (!on && b) b.remove();
+}
 async function studentPoll(fromRealtime) {
   try {
+    if (fromRealtime && S.game && S.game.contest) await new Promise(r => setTimeout(r, Math.random() * 2500));
     const g = await loadGame(S.game.id);
     if (gkey(g) !== S.key) {
       if (S.refreshing) return; S.refreshing = true;
       // 200명이 한꺼번에 몰리지 않도록 살짝 흩어서 불러오기
-      await new Promise(r => setTimeout(r, Math.random() * (S.game && S.game.contest ? 6000 : (fromRealtime ? 1500 : 600))));
+      await new Promise(r => setTimeout(r, Math.random() * (S.game && S.game.contest ? 8000 : (fromRealtime ? 1500 : 600))));
       try { await studentRefresh(); } finally { S.refreshing = false; }
     } else { S.game = g; syncOverlays(g); }
-  } catch (e) {}
+    NET.fails = 0; netBanner(false);
+  } catch (e) { NET.fails++; if (NET.fails >= 2) netBanner(true); }
 }
 function studentWatch() {
   clearTimers(); keepAwake();
-  every(S.game && S.game.contest ? 7000 + Math.floor(Math.random() * 3000) : 3000, () => studentPoll(false));
+  schedulePoll();
   if (S.game.phase === 'invest') every(1000, studentTick);
-  if (S.game.phase === 'lobby') every(10000, async () => { try { S.stand = await rpc('sg_standing', { p_token: S.token }); const el = document.getElementById('lobbybans'); if (el) el.innerHTML = lobbyBans(); } catch (e) {} });
+  if (S.game.phase === 'lobby') every(S.game.contest ? 30000 + Math.floor(Math.random() * 10000) : 10000, async () => { try { S.stand = await rpc('sg_standing', { p_token: S.token }); const el = document.getElementById('lobbybans'); if (el) el.innerHTML = lobbyBans(); } catch (e) {} });
   if (!S.chan) {
     S.chan = sb.channel('g-' + S.game.id).on('postgres_changes', { event:'UPDATE', schema:'public', table:'sg_games', filter:'id=eq.' + S.game.id },
-      () => studentPoll(true)).subscribe();
+      () => studentPoll(true)).subscribe(st => { NET.rtOk = st === 'SUBSCRIBED'; });
   }
 }
 function studentTick() {
@@ -1236,12 +1257,12 @@ async function teacherRefresh(force) {
 }
 function teacherWatch() {
   clearTimers();
-  every(T.view ? 6000 : 3000, () => teacherRefresh().catch(() => {}));
-  if (T.view) every(6000, () => syncOverlays(T.game));
+  every(T.view ? 10000 : (T.game.contest ? 4000 : 3000), () => teacherRefresh().catch(() => {}));
+  if (T.view) every(5000, () => syncOverlays(T.game));
   if (T.game.phase === 'invest') every(500, teacherTimer);
-  if (!T.chan) T.chan = sb.channel('t-' + T.game.id)
+  if (!T.chan && !T.view) T.chan = sb.channel('t-' + T.game.id)
     .on('postgres_changes', { event:'*', schema:'public', table:'sg_players', filter:'game_id=eq.' + T.game.id }, () => {
-      if (T.rtTimer) return; T.rtTimer = setTimeout(() => { T.rtTimer = null; teacherRefresh().catch(() => {}); }, 1500); })
+      if (T.rtTimer) return; T.rtTimer = setTimeout(() => { T.rtTimer = null; teacherRefresh().catch(() => {}); }, T.game.contest ? 5000 : 1500); })
     .subscribe();
 }
 function teacherTimer() {
