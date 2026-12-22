@@ -838,14 +838,14 @@ async function studentPoll(fromRealtime) {
     if (gkey(g) !== S.key) {
       if (S.refreshing) return; S.refreshing = true;
       // 200명이 한꺼번에 몰리지 않도록 살짝 흩어서 불러오기
-      await new Promise(r => setTimeout(r, Math.random() * (S.game && S.game.contest ? (fromRealtime ? 3000 : 1500) : (fromRealtime ? 1500 : 600))));
+      await new Promise(r => setTimeout(r, Math.random() * (S.game && S.game.contest ? 6000 : (fromRealtime ? 1500 : 600))));
       try { await studentRefresh(); } finally { S.refreshing = false; }
     } else { S.game = g; syncOverlays(g); }
   } catch (e) {}
 }
 function studentWatch() {
   clearTimers(); keepAwake();
-  every(3000, () => studentPoll(false));
+  every(S.game && S.game.contest ? 7000 + Math.floor(Math.random() * 3000) : 3000, () => studentPoll(false));
   if (S.game.phase === 'invest') every(1000, studentTick);
   if (S.game.phase === 'lobby') every(10000, async () => { try { S.stand = await rpc('sg_standing', { p_token: S.token }); const el = document.getElementById('lobbybans'); if (el) el.innerHTML = lobbyBans(); } catch (e) {} });
   if (!S.chan) {
@@ -1236,8 +1236,8 @@ async function teacherRefresh(force) {
 }
 function teacherWatch() {
   clearTimers();
-  every(3000, () => teacherRefresh().catch(() => {}));
-  if (T.view) every(3000, () => syncOverlays(T.game));
+  every(T.view ? 6000 : 3000, () => teacherRefresh().catch(() => {}));
+  if (T.view) every(6000, () => syncOverlays(T.game));
   if (T.game.phase === 'invest') every(500, teacherTimer);
   if (!T.chan) T.chan = sb.channel('t-' + T.game.id)
     .on('postgres_changes', { event:'*', schema:'public', table:'sg_players', filter:'game_id=eq.' + T.game.id }, () => {
